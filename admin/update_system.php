@@ -62,6 +62,7 @@ function upd_version_state($root)
     return [
         'version' => $version,
         'updated_at' => is_array($data) ? ($data['updated_at'] ?? null) : null,
+        'commit' => is_array($data) ? (string) ($data['commit'] ?? '') : '',
     ];
 }
 
@@ -75,13 +76,14 @@ function upd_next_version($version)
     return implode('.', $parts);
 }
 
-function upd_write_version($root, $version)
+function upd_write_version($root, $version, $commit = '')
 {
     $path = $root . '/config/app_version.php';
     $content = "<?php\n// Versi aplikasi. Naik otomatis setiap Update Sistem berhasil.\nreturn "
         . var_export([
             'version' => (string) $version,
             'updated_at' => date('c'),
+            'commit' => (string) $commit,
         ], true)
         . ";\n";
 
@@ -94,6 +96,63 @@ function upd_write_version($root, $version)
         @unlink($temporary);
         throw new RuntimeException('Versi sistem tidak dapat diperbarui.');
     }
+}
+
+function upd_http_get($url, $accept = '*/*', $timeout = 15)
+{
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 5,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => $timeout,
+            CURLOPT_USERAGENT => 'PestaSiaga-Updater/1.0',
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_HTTPHEADER => ['Accept: ' . $accept],
+        ]);
+        $body = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($body === false || $status < 200 || $status >= 300) {
+            return null;
+        }
+        return (string) $body;
+    }
+
+    if (!filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+        return null;
+    }
+
+    $context = stream_context_create([
+        'http' => [
+            'timeout' => $timeout,
+            'user_agent' => 'PestaSiaga-Updater/1.0',
+            'header' => "Accept: " . $accept . "\r\n",
+        ],
+        'ssl' => [
+            'verify_peer' => true,
+            'verify_peer_name' => true,
+        ],
+    ]);
+    $body = @file_get_contents($url, false, $context);
+    return $body === false ? null : (string) $body;
+}
+
+function upd_latest_commit()
+{
+    $body = upd_http_get(
+        'https://api.github.com/repos/dewecorp/pestasiaga/commits/main?per_page=1',
+        'application/vnd.github.sha',
+        10
+    );
+    if (!is_string($body)) {
+        return null;
+    }
+    $sha = trim($body);
+    return preg_match('/^[0-9a-f]{40}$/', $sha) ? $sha : null;
 }
 
 function upd_download_archive($zipPath)
@@ -221,6 +280,17 @@ if ($root === false || !is_dir($root)) {
     upd_response(false, 'Folder aplikasi tidak ditemukan.');
 }
 
+$versionState = upd_version_state($root);
+$latestCommit = upd_latest_commit();
+if ($latestCommit !== null && $latestCommit !== '' && !empty($versionState['commit']) && hash_equals($versionState['commit'], $latestCommit)) {
+    upd_response(true, 'Sistem sudah versi terbaru. Tidak ada pembaruan baru.', [
+        'updated' => 0,
+        'skipped' => 0,
+        'unchanged' => 0,
+        'version' => $versionState['version'],
+    ]);
+}
+
 $tmpBase = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'pestasiaga_update_' . bin2hex(random_bytes(6));
 $zipPath = $tmpBase . '.zip';
 $backupDir = $tmpBase . '_backup';
@@ -289,7 +359,10 @@ try {
             continue;
         }
 
-        $files[$relative] = $entry;
+        $files[$relative] = [
+            'entry' => $entry,
+            'index' => $i,
+        ];
     }
 
     if (empty($files)) {
@@ -303,16 +376,36 @@ try {
     }
 
     $updated = 0;
+    $unchanged = 0;
     $applied = [];
-    $versionState = upd_version_state($root);
     $newVersion = upd_next_version($versionState['version']);
 
     try {
-        foreach ($files as $relative => $entry) {
+        foreach ($files as $relative => $meta) {
+            $entry = $meta['entry'];
             $destination = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+
             $destinationDir = dirname($destination);
             if (!is_dir($destinationDir) && !@mkdir($destinationDir, 0755, true)) {
                 throw new RuntimeException('Folder tujuan tidak dapat dibuat: ' . $relative);
+            }
+
+            if (is_file($destination)) {
+                $stat = $zip->statIndex((int) $meta['index']);
+                $zipSize = is_array($stat) ? (int) ($stat['size'] ?? -1) : -1;
+                $zipCrc = is_array($stat) ? (int) ($stat['crc'] ?? -2) : -2;
+                $localSize = @filesize($destination);
+
+                if ($zipSize >= 0 && $localSize === $zipSize) {
+                    $localHash = @hash_file('crc32b', $destination, true);
+                    if ($localHash !== false) {
+                        $localCrc = unpack('N', $localHash)[1];
+                        if ($localCrc === $zipCrc) {
+                            $unchanged++;
+                            continue;
+                        }
+                    }
+                }
             }
 
             $backupPath = $backupDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
@@ -361,7 +454,9 @@ try {
             $updated++;
         }
 
-        upd_write_version($root, $newVersion);
+        if ($updated > 0) {
+            upd_write_version($root, $newVersion, $latestCommit ?? '');
+        }
     } catch (Throwable $e) {
         foreach (array_reverse($applied) as $relative) {
             $destination = $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
@@ -386,9 +481,22 @@ try {
         @opcache_reset();
     }
 
+    if ($updated === 0) {
+        if (!empty($latestCommit) && $latestCommit !== ($versionState['commit'] ?? '')) {
+            upd_write_version($root, $versionState['version'], $latestCommit);
+        }
+        upd_response(true, 'Sistem sudah versi terbaru. Tidak ada file yang berubah.', [
+            'updated' => $updated,
+            'skipped' => $skipped,
+            'unchanged' => $unchanged,
+            'version' => $versionState['version'],
+        ]);
+    }
+
     upd_response(true, 'Sistem berhasil diperbarui ke versi ' . $newVersion . '. ' . $updated . ' file diterapkan.', [
         'updated' => $updated,
         'skipped' => $skipped,
+        'unchanged' => $unchanged,
         'version' => $newVersion,
     ]);
 } catch (Throwable $e) {
