@@ -34,6 +34,17 @@ while ($data = $sql->fetch_assoc()) {
                     </div>
                     <div class="row clearfix">
                         <div class="col-lg-12">
+                            <label for="tema">Tema Kegiatan</label>
+                            <div class="form-group">
+                                <div class="form-line">
+                                    <input type="text" name="tema" id="tema" class="form-control" placeholder="Contoh: Siaga Tangguh, Ceria, dan Berprestasi" value="<?= e($data['tema'] ?? ''); ?>">
+                                </div>
+                                <small class="text-info">* Tema akan tampil di bawah sambutan pada beranda publik.</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row clearfix">
+                        <div class="col-lg-12">
                             <label for="info_image">Gambar Informasi Terkini</label>
                             <div class="form-group">
                                 <?php if (!empty($data['info_image'])): ?>
@@ -106,6 +117,7 @@ if (isset($_POST['ubah_pesan'])) {
     $pesan_beranda = $_POST['pesan_beranda'] ?? '';
     $pesan_tutup = $_POST['pesan_tutup'] ?? '';
     $status_home = ($_POST['status_home'] ?? 'Buka') === 'Tutup' ? 'Tutup' : 'Buka';
+    $tema = trim((string)($_POST['tema'] ?? ''));
     
     $info_image_lama = safe_basename($_POST['info_image_lama'] ?? '');
     $nama_image = $info_image_lama;
@@ -139,8 +151,8 @@ if (isset($_POST['ubah_pesan'])) {
         }
     }
 
-    $stmt = $koneksi->prepare("UPDATE tb_panitia SET pesan_beranda=?, pesan_tutup=?, status_home=?, info_image=?, tutup_image=? WHERE id_panitia=?");
-    $stmt->bind_param("sssssi", $pesan_beranda, $pesan_tutup, $status_home, $nama_image, $nama_image_tutup, $id);
+    $stmt = $koneksi->prepare("UPDATE tb_panitia SET pesan_beranda=?, pesan_tutup=?, status_home=?, info_image=?, tutup_image=?, tema=? WHERE id_panitia=?");
+    $stmt->bind_param("ssssssi", $pesan_beranda, $pesan_tutup, $status_home, $nama_image, $nama_image_tutup, $tema, $id);
     
     if ($stmt->execute()) {
 ?>

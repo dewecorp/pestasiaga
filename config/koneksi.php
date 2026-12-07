@@ -26,7 +26,8 @@ $schema_columns = [
     'waktu' => 'DATE NULL',
     'jam' => 'VARCHAR(50) NULL',
     'tempat' => 'VARCHAR(255) NOT NULL DEFAULT ""',
-    'tempat_ttd' => 'VARCHAR(255) NULL'
+    'tempat_ttd' => 'VARCHAR(255) NULL',
+    'tema' => 'VARCHAR(255) NOT NULL DEFAULT ""'
 ];
 foreach ($schema_columns as $column => $definition) {
     $column_check = $koneksi->query("SHOW COLUMNS FROM tb_panitia LIKE '" . $column . "'");

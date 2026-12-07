@@ -9,6 +9,9 @@ if ($status_home == 'Tutup') {
         <div class="container">
             <h1>KEGIATAN SELESAI</h1>
             <h2><?= e($data_panitia['nama_kegiatan']) ?> <?= date('Y') ?></h2>
+            <?php if (!empty($data_panitia['tema'])): ?>
+                <p class="hero-tema">"<?= e($data_panitia['tema']) ?>"</p>
+            <?php endif; ?>
         </div>
     </div>
     <div class="container content-section">
@@ -297,6 +300,9 @@ if ($status_home == 'Tutup') {
         <div class="container">
             <h1 style="font-size: 60px; font-weight: bold;">Selamat Datang</h1>
             <h2><?= e($data_panitia['nama_kegiatan']) ?> <?= date('Y') ?></h2>
+            <?php if (!empty($data_panitia['tema'])): ?>
+                <p class="hero-tema">"<?= e($data_panitia['tema']) ?>"</p>
+            <?php endif; ?>
         </div>
     </div>
 

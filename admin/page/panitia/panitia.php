@@ -164,6 +164,10 @@ $is_open = ($data['status_home'] ?? '') === 'Buka';
                             </span>
                         </div>
                         <div class="setting-message">
+                            <strong>Tema Kegiatan</strong>
+                            <div class="message-content"><?= !empty($data['tema']) ? e($data['tema']) : '<em>Belum ada tema</em>' ?></div>
+                        </div>
+                        <div class="setting-message">
                             <strong>Pesan Beranda</strong>
                             <div class="message-content"><?= $data['pesan_beranda'] ?? '<em>Belum ada pesan</em>' ?></div>
                         </div>

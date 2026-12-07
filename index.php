@@ -140,23 +140,31 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
         }
         .hero {
             text-align: center;
-            padding: 250px 0;
+            padding: 120px 20px;
             margin-bottom: 30px;
+            min-height: 560px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .hero .container {
+            width: 100%;
         }
         .hero h1 {
             font-family: 'Poppins', sans-serif;
             font-size: 4em;
             font-weight: 700;
-            margin-bottom: 30px;
-            text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+            margin-bottom: 16px;
+            margin-top: 0;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.18);
         }
         .hero h2 {
             font-family: 'Poppins', sans-serif;
             font-size: 2.5em;
             font-weight: 600;
-            margin-bottom: 30px;
+            margin-bottom: 0;
             margin-top: 0;
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.12);
             text-transform: uppercase;
         }
         .hero p {
@@ -166,6 +174,15 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
             max-width: 900px;
             margin: 0 auto;
             line-height: 1.5;
+        }
+        .hero .hero-tema {
+            font-family: 'Poppins', sans-serif;
+            font-size: 2.3em;
+            font-weight: 700;
+            margin-top: 16px;
+            margin-bottom: 0;
+            line-height: 1.4;
+            letter-spacing: 0.3px;
         }
         .lead-message {
             font-family: 'Montserrat', sans-serif;
@@ -312,16 +329,26 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
                 padding-bottom: 75px !important;
             }
             .hero {
-                padding: 70px 16px 40px !important;
-                margin-bottom: 15px !important;
+                padding: 64px 18px !important;
+                margin-bottom: 10px !important;
+                min-height: 350px !important;
+                border-radius: 0 0 24px 24px !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
             }
             .hero h1 {
-                font-size: 26px !important;
+                font-size: 24px !important;
                 margin-bottom: 6px !important;
             }
             .hero h2 {
                 font-size: 14px !important;
                 margin-bottom: 0 !important;
+            }
+            .hero .hero-tema {
+                font-size: 22px !important;
+                margin-top: 10px !important;
+                font-weight: 700 !important;
             }
 
             /* JARAK KANAN KIRI MOBILE (TIDAK MENEMPEL LAYAR) */
@@ -348,19 +375,7 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
                 padding-left: 0 !important;
                 padding-right: 0 !important;
             }
-            .hero {
-                padding: 65px 18px 45px !important;
-                margin-bottom: 10px !important;
-                border-radius: 0 0 24px 24px !important;
-            }
-            .hero h1 {
-                font-size: 24px !important;
-                margin-bottom: 6px !important;
-            }
-            .hero h2 {
-                font-size: 14px !important;
-                margin-bottom: 0 !important;
-            }
+            /* hero mobile diatur di blok atas */
             .card {
                 border-radius: 18px !important;
                 box-shadow: 0 4px 18px rgba(0,0,0,0.05) !important;
@@ -1224,6 +1239,56 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
             syncNavbarOffset();
             window.addEventListener('load', syncNavbarOffset);
             window.addEventListener('resize', syncNavbarOffset);
+        })();
+
+        // Warna teks hero mengikuti kecerahan background
+        (function () {
+            function parseColor(value) {
+                if (!value) return null;
+                var m = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/i);
+                if (!m) return null;
+                return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : parseFloat(m[4]) };
+            }
+
+            function effectiveBackground(el) {
+                var current = el;
+                while (current && current !== document.documentElement) {
+                    var bg = window.getComputedStyle(current).backgroundColor;
+                    var c = parseColor(bg);
+                    if (c && c.a > 0.02) return c;
+                    current = current.parentElement;
+                }
+                return { r: 255, g: 255, b: 255, a: 1 };
+            }
+
+            function isDark(color) {
+                var luminance = (0.299 * color.r) + (0.587 * color.g) + (0.114 * color.b);
+                return luminance < 150;
+            }
+
+            function applyHeroTextColor() {
+                document.querySelectorAll('.hero').forEach(function (hero) {
+                    var style = window.getComputedStyle(hero);
+                    var hasImage = style.backgroundImage && style.backgroundImage !== 'none';
+                    var dark = hasImage ? true : isDark(effectiveBackground(hero));
+                    var textColor = dark ? '#ffffff' : '#2c1810';
+                    var subColor = dark ? 'rgba(255,255,255,0.92)' : '#4e342e';
+                    var shadow = dark ? '0 2px 8px rgba(0,0,0,0.28)' : '0 1px 2px rgba(255,255,255,0.35)';
+
+                    hero.style.color = textColor;
+                    hero.querySelectorAll('h1, h2, h3, p').forEach(function (el) {
+                        el.style.color = (el.tagName === 'H1') ? textColor : subColor;
+                        el.style.textShadow = shadow;
+                    });
+                });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', applyHeroTextColor);
+            } else {
+                applyHeroTextColor();
+            }
+            window.addEventListener('load', applyHeroTextColor);
         })();
     </script>
 </body>
