@@ -116,6 +116,19 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
             border-left: 4px solid #ef6c00;
             padding-left: 16px;
         }
+        @media (min-width: 768px) and (hover: hover) {
+            .desktop-navbar-collapse .navbar-nav > li.dropdown:hover > .dropdown-menu,
+            .desktop-navbar-collapse .navbar-nav > li.dropdown:focus-within > .dropdown-menu {
+                display: block;
+                margin-top: 0;
+            }
+            .desktop-navbar-collapse .navbar-nav > li.dropdown:hover > a,
+            .desktop-navbar-collapse .navbar-nav > li.dropdown:focus-within > a,
+            .desktop-navbar-collapse .navbar-nav > li.dropdown:hover > a:focus {
+                background-color: #4E342E;
+                color: #ffffff;
+            }
+        }
         @media (max-width: 767px) {
             .navbar-default .navbar-nav .open .dropdown-menu > li > a {
                 color: white !important;
@@ -896,6 +909,34 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
             }
         }
 
+        /* Hilangkan outline/ring fokus bawaan browser saat tombol publik diklik */
+        button,
+        a,
+        .btn,
+        .bnav-btn,
+        .mobile-grid-item {
+            -webkit-tap-highlight-color: transparent;
+        }
+        button:focus,
+        button:active,
+        a:focus,
+        a:active,
+        .btn:focus,
+        .btn:active,
+        .btn.active,
+        .btn:active:focus,
+        .btn.active:focus,
+        .btn.focus,
+        .btn:active.focus,
+        .btn.active.focus {
+            outline: none !important;
+            outline-offset: 0 !important;
+        }
+        button::-moz-focus-inner,
+        input::-moz-focus-inner {
+            border: 0;
+        }
+
     </style>
 </head>
 <body>
@@ -1010,9 +1051,13 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
     ?>
 
     <!-- Footer -->
+    <?php
+    $publicVersionData = @include __DIR__ . '/config/app_version.php';
+    $publicVersion = is_array($publicVersionData) ? ($publicVersionData['version'] ?? '1.0.0') : '1.0.0';
+    ?>
     <footer>
         <div class="container">
-            <p>&copy; <?= date('Y') ?> <?= e($data_panitia['nama_kegiatan']) ?>. All rights reserved.</p>
+            <p>&copy; <?= date('Y') ?> <?= e($data_panitia['nama_kegiatan']) ?>. All rights reserved. <span style="opacity:.8;">Versi <?= e($publicVersion) ?></span></p>
         </div>
     </footer>
 
@@ -1150,6 +1195,19 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
                 sheet.classList.remove('open');
             }
         }
+
+        // Menu desktop: submenu muncul saat hover, klik induk tidak men-toggle dropdown
+        (function () {
+            var hoverCapable = window.matchMedia('(min-width: 768px) and (hover: hover)').matches;
+            if (!hoverCapable) return;
+            var toggles = document.querySelectorAll('.desktop-navbar-collapse .navbar-nav > li.dropdown > a.dropdown-toggle');
+            toggles.forEach(function (toggle) {
+                toggle.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                });
+            });
+        })();
 
         // Samakan padding atas body dengan tinggi navbar aktual (tablet bisa 2 baris)
         (function () {

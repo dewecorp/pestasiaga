@@ -74,6 +74,25 @@ while ($r = $sql->fetch_assoc()) $rows[] = $r;
                 text-align: center !important;
                 vertical-align: middle !important;
             }
+            #tblRekapPi {
+                width: 100% !important;
+                table-layout: fixed;
+            }
+            #tblRekapPi th,
+            #tblRekapPi td {
+                white-space: normal;
+                word-break: break-word;
+                vertical-align: middle;
+            }
+            #tblRekapPi .btn-detail {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 30px;
+                height: 30px;
+                padding: 0;
+                border-radius: 8px;
+            }
         </style>
         <div class="header bg-purple">
             <h2>REKAP NILAI PUTRI</h2>
@@ -120,17 +139,15 @@ while ($r = $sql->fetch_assoc()) $rows[] = $r;
                 </div>
             </div>
 
-            <div class="table-responsive">
+            <div class="table-responsive" style="overflow-x: hidden;">
                 <table class="table table-bordered table-striped table-hover js-basic-example dataTable" id="tblRekapPi">
                     <thead>
                         <tr>
-                            <th>No</th>
-                            <th>No Dada</th>
+                            <th style="width:45px;">No</th>
+                            <th style="width:82px;">No Dada</th>
                             <th>Pangkalan</th>
-                            <?php foreach ($col_names as $col => $lbl): ?>
-                            <th><?= e($lbl) ?></th>
-                            <?php endforeach; ?>
-                            <th>Nilai Akhir</th>
+                            <th style="width:105px;">Nilai Akhir</th>
+                            <th style="width:62px;">Detail</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -139,14 +156,18 @@ while ($r = $sql->fetch_assoc()) $rows[] = $r;
                             <td class="rekap-no"><?= $i + 1 ?></td>
                             <td><?= e($data['no_dada']) ?></td>
                             <td><?= e($data['pangkalan']) ?></td>
-                            <?php foreach ($col_names as $col => $lbl): ?>
-                            <td><?= e($data[$col] ?? '-') ?></td>
-                            <?php endforeach; ?>
                             <td><strong><?= e($data['nilai_akhir_pi']) ?></strong></td>
+                            <td style="text-align: center;">
+                                <button type="button" class="btn btn-info btn-detail" data-toggle="modal"
+                                        data-target="#detailNilaiPi<?= $i ?>" title="Lihat rincian nilai"
+                                        aria-label="Lihat rincian nilai <?= e($data['pangkalan']) ?>">
+                                    <i class="material-icons" style="font-size:17px;">add</i>
+                                </button>
+                            </td>
                         </tr>
                         <?php endforeach; ?>
                         <tr id="rekapPiEmpty" style="display: none;">
-                            <td colspan="<?= count($col_names) + 4 ?>" style="text-align: center; color: #94a3b8; padding: 22px;">
+                            <td colspan="5" style="text-align: center; color: #94a3b8; padding: 22px;">
                                 Data barung tidak ditemukan.
                             </td>
                         </tr>
@@ -238,6 +259,53 @@ while ($r = $sql->fetch_assoc()) $rows[] = $r;
     </div>
     <?php endforeach; ?>
 </div>
+
+<?php foreach ($rows as $i => $data): ?>
+<div class="modal fade" id="detailNilaiPi<?= $i ?>" tabindex="-1" role="dialog"
+     aria-labelledby="detailNilaiPiLabel<?= $i ?>" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title" id="detailNilaiPiLabel<?= $i ?>">Rincian Nilai Barung Putri</h4>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom: 12px;">
+                    <strong><?= e($data['pangkalan']) ?></strong><br>
+                    <span style="color: #78909c;">No Dada #<?= e($data['no_dada']) ?></span>
+                </div>
+                <div style="max-height: 60vh; overflow-y: auto;">
+                    <table class="table table-bordered table-striped" style="margin-bottom: 0; table-layout: fixed; width: 100%;">
+                        <thead>
+                            <tr>
+                                <th>Komponen Penilaian</th>
+                                <th style="width: 90px; text-align: center;">Nilai</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($col_names as $col => $lbl): ?>
+                            <tr>
+                                <td><?= e($lbl) ?></td>
+                                <td style="text-align: center;"><?= e($data[$col] ?? '-') ?></td>
+                            </tr>
+                            <?php endforeach; ?>
+                            <tr class="active">
+                                <th>Nilai Akhir</th>
+                                <th style="text-align: center;"><?= e($data['nilai_akhir_pi']) ?></th>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default waves-effect" data-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endforeach; ?>
 
 <link href="assets/plugins/jquery-datatable/skin/bootstrap/css/dataTables.bootstrap.css" rel="stylesheet">
 <script src="assets/plugins/jquery-datatable/jquery.dataTables.js"></script>

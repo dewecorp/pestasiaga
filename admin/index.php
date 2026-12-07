@@ -153,7 +153,9 @@ $current_title = $admin_titles[$page] ?? 'Dashboard Admin';
             top: 100% !important;
             right: 0;
             left: auto;
-            margin-top: 8px !important;
+            margin-top: 0 !important;
+            border-top: 8px solid transparent !important;
+            background-clip: padding-box;
         }
     }
 
@@ -807,6 +809,11 @@ $current_title = $admin_titles[$page] ?? 'Dashboard Admin';
                                         <i class="material-icons">exit_to_app</i> Log Out
                                     </a>
                                 </li>
+                                <li>
+                                    <a href="javascript:void(0);" class="js-update-system">
+                                        <i class="material-icons">system_update_alt</i> Update Sistem
+                                    </a>
+                                </li>
                             </ul>
                         </li>
                     </ul>
@@ -923,7 +930,11 @@ $current_title = $admin_titles[$page] ?? 'Dashboard Admin';
                     &copy; <?=date('Y')?> <a href="javascript:void(0);">Sistem Informasi Nilai</a>
                 </div>
                 <div class="version">
-                    <b>Version: </b> 1.0.0
+                    <?php
+                    $versionData = @include __DIR__ . '/../config/app_version.php';
+                    $appVersion = is_array($versionData) ? ($versionData['version'] ?? '1.0.0') : '1.0.0';
+                    ?>
+                    <b>Versi: </b> <?= e($appVersion) ?>
                 </div>
             </div>
         </aside>
@@ -1149,6 +1160,87 @@ $current_title = $admin_titles[$page] ?? 'Dashboard Admin';
             }
             if (window.confirm('Yakin ingin keluar?')) {
                 window.location.assign(targetUrl);
+            }
+        });
+    </script>
+    <script>
+        $(document).on('click', 'a.js-update-system', function(e) {
+            e.preventDefault();
+            var csrfToken = <?= json_encode(csrf_token()) ?>;
+            var confirmText = 'Terapkan pembaruan aplikasi sekarang? Database dan pengaturan koneksi tidak akan diubah.';
+            var updateUrl = 'update_system.php';
+
+            function jalankanUpdate() {
+                Swal.fire({
+                    title: 'Memproses Update...',
+                    text: 'Mengunduh dan menerapkan pembaruan. Jangan tutup halaman ini.',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false,
+                    didOpen: function() {
+                        Swal.showLoading();
+                    }
+                });
+
+                var body = new URLSearchParams();
+                body.append('csrf_token', csrfToken);
+
+                fetch(updateUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: body.toString()
+                }).then(function(response) {
+                    return response.text().then(function(text) {
+                        var data;
+                        try {
+                            data = JSON.parse(text);
+                        } catch (err) {
+                            throw new Error('Respons server tidak valid.');
+                        }
+                        if (!response.ok || !data.success) {
+                            throw new Error(data.message || 'Update gagal.');
+                        }
+                        return data;
+                    });
+                }).then(function(data) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Update Berhasil',
+                        text: data.message || 'Sistem berhasil diperbarui.',
+                        confirmButtonText: 'Muat ulang',
+                        allowOutsideClick: false
+                    }).then(function() {
+                        window.location.reload();
+                    });
+                }).catch(function(err) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Update Gagal',
+                        text: err.message || 'Terjadi kesalahan saat memperbarui sistem.'
+                    });
+                });
+            }
+
+            if (window.Swal) {
+                Swal.fire({
+                    title: 'Update Sistem',
+                    text: confirmText,
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, update',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#1b5e20'
+                }).then(function(result) {
+                    if (result && (result.isConfirmed || result.value)) {
+                        jalankanUpdate();
+                    }
+                });
+            } else if (window.confirm(confirmText)) {
+                jalankanUpdate();
             }
         });
     </script>

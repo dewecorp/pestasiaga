@@ -76,8 +76,8 @@ if ($status_home == 'Tutup') {
             border-radius: 16px;
             overflow: hidden;
             border: none;
-            box-shadow: 0 12px 30px rgba(230, 81, 0, 0.25), 0 4px 15px rgba(0,0,0,0.06);
-            background: linear-gradient(135deg, #ff9800 0%, #e65100 100%);
+            box-shadow: 0 12px 30px rgba(106, 27, 154, 0.25), 0 4px 15px rgba(0,0,0,0.06);
+            background: linear-gradient(135deg, #9c27b0 0%, #6a1b9a 100%);
             color: white;
             position: relative;
             z-index: 10;
@@ -336,8 +336,8 @@ if ($status_home == 'Tutup') {
         <div class="mob-section-title"><i class="material-icons">info</i> Informasi Kegiatan</div>
 
         <div class="mob-info-card">
-            <div class="mob-info-tile" style="background:#fff3e0;">
-                <i class="material-icons" style="color:#ef6c00;">event</i>
+            <div class="mob-info-tile" style="background:#f3e5f5;">
+                <i class="material-icons" style="color:#7b1fa2;">event</i>
             </div>
             <div class="mob-info-body">
                 <div class="mob-info-label">Waktu Kegiatan</div>

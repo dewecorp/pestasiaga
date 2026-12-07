@@ -1,6 +1,8 @@
 <?php
 ob_start();
 include "../config/koneksi.php";
+$versionData = @include __DIR__ . '/../config/app_version.php';
+$appVersion = is_array($versionData) ? ($versionData['version'] ?? '1.0.0') : '1.0.0';
 $sql = $koneksi->query("SELECT * FROM tb_panitia");
 while ($data = $sql->fetch_assoc()) {
 if (@$_SESSION['level'] == 'admin') {
@@ -128,7 +130,7 @@ header("location:../index.php");
                         </button>
                     </form>
                     <div class="login-footer align-center">
-                        Sistem Informasi Nilai &copy; <?= date('Y') ?>
+                        Sistem Informasi Nilai &copy; <?= date('Y') ?> &middot; Versi <?= e($appVersion) ?>
                     </div>
                 </div>
             </div>
