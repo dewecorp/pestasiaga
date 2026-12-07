@@ -1,4 +1,6 @@
 *.zip
 *.bat
+*.sql
 .env
-/admin/backup_data/*.sql
+debug
+/admin/backup_data/

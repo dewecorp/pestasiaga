@@ -1,0 +1,7 @@
+Options -ExecCGI
+
+# Jangan pernah eksekusi file script di folder upload/aset.
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|phar|pl|py|cgi|sh|bash|asp|aspx|jsp)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>

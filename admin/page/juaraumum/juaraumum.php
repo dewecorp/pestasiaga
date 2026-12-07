@@ -1,6 +1,5 @@
 <?php
-$id = @$_GET['id'];
-$sql = $koneksi->query("SELECT * FROM tb_juara WHERE id_juara='$id'");
+// Data juara dihitung ulang oleh juara_logic.php; parameter id tidak dipakai.
 ?>
     <div class="body">
         <ol class="breadcrumb breadcrumb-bg-green">
@@ -53,11 +52,11 @@ $sql = $koneksi->query("SELECT * FROM tb_juara WHERE id_juara='$id'");
                                     }
                                 ?>
                                 <tr>
-                                    <td><?=$no++."."; ?></td>
-                                    <td><?=$pangkalan; ?></td>
-                                    <td><?=$data['nilai_pa']?></td>
-                                    <td><?=$data['nilai_pi']?></td>
-                                    <td><?=$data['nilai']?></td>
+                                    <td><?= $no++ . "."; ?></td>
+                                    <td><?= e($pangkalan); ?></td>
+                                    <td><?= e($data['nilai_pa']); ?></td>
+                                    <td><?= e($data['nilai_pi']); ?></td>
+                                    <td><?= e($data['nilai']); ?></td>
                                     <td>
                                         <?php if ($predikat != ""): ?>
                                         <span class="badge <?=$badge_color?>"><?=$predikat?></span>

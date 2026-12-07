@@ -129,7 +129,7 @@ while ($r = $sql->fetch_assoc()) $rows[] = $r;
                             <th>No Dada</th>
                             <th>Pangkalan</th>
                             <?php foreach ($col_names as $col => $lbl): ?>
-                            <th><?= $lbl ?></th>
+                            <th><?= e($lbl) ?></th>
                             <?php endforeach; ?>
                             <th>Nilai Akhir</th>
                         </tr>
@@ -138,12 +138,12 @@ while ($r = $sql->fetch_assoc()) $rows[] = $r;
                         <?php foreach ($rows as $i => $data): ?>
                         <tr data-search="<?= htmlspecialchars(strtolower($data['pangkalan'].' '.$data['no_dada'])) ?>">
                             <td class="rekap-no"><?= $i + 1 ?></td>
-                            <td><?= $data['no_dada'] ?></td>
-                            <td><?= $data['pangkalan'] ?></td>
+                            <td><?= e($data['no_dada']) ?></td>
+                            <td><?= e($data['pangkalan']) ?></td>
                             <?php foreach ($col_names as $col => $lbl): ?>
-                            <td><?= $data[$col] ?? '-' ?></td>
+                            <td><?= e($data[$col] ?? '-') ?></td>
                             <?php endforeach; ?>
-                            <td><strong><?= $data['nilai_akhir_pa'] ?></strong></td>
+                            <td><strong><?= e($data['nilai_akhir_pa']) ?></strong></td>
                         </tr>
                         <?php endforeach; ?>
                         <tr id="rekapPaEmpty" style="display: none;">
@@ -224,8 +224,8 @@ while ($r = $sql->fetch_assoc()) $rows[] = $r;
             <?php foreach ($col_names as $col => $lbl): ?>
             <?php if (isset($data[$col]) && $data[$col] !== ''): ?>
             <div class="mob-chip">
-                <div class="chip-name"><?= $lbl ?></div>
-                <div class="chip-val"><?= $data[$col] ?></div>
+                <div class="chip-name"><?= e($lbl) ?></div>
+                <div class="chip-val"><?= e($data[$col]) ?></div>
             </div>
             <?php endif; ?>
             <?php endforeach; ?>
@@ -234,7 +234,7 @@ while ($r = $sql->fetch_assoc()) $rows[] = $r;
         <!-- Total Nilai Akhir -->
         <div class="mob-final-score" style="background: linear-gradient(135deg, #1565c0 0%, #1976d2 100%);">
             <span class="score-title">Nilai Akhir Barung</span>
-            <span class="score-val"><?= $data['nilai_akhir_pa'] ?: '0' ?></span>
+            <span class="score-val"><?= e($data['nilai_akhir_pa'] ?: '0') ?></span>
         </div>
     </div>
     <?php endforeach; ?>

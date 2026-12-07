@@ -1,5 +1,6 @@
 <?php
 include "../config/koneksi.php";
+require_admin();
 $sql_panitia = $koneksi->query("SELECT nama_kegiatan, tempat, ketua_panitia FROM tb_panitia LIMIT 1");
 $data_panitia = $sql_panitia->fetch_assoc();
 $nama_kegiatan = (isset($data_panitia['nama_kegiatan']) ? $data_panitia['nama_kegiatan'] : 'Pesta Siaga Kwarran Kedung') . ' ' . date('Y');
@@ -21,7 +22,6 @@ header("Cache-Control: max-age=0");
 	<tr>
 		<th>No.</th>
 		<th>Username</th>
-		<th>Password</th>
 		<th>Nama</th>
 		<th>Level</th>
 	</tr>
@@ -35,10 +35,9 @@ header("Cache-Control: max-age=0");
 	?>
 	<tr>
 		<td><?=$no++;?></td>
-		<td><?=$data['username'];?></td>
-		<td><?=$data['password'];?></td>
-		<td><?=$data['nama'];?></td>
-		<td><?=$level?></td>
+		<td><?= e($data['username']); ?></td>
+		<td><?= e($data['nama']); ?></td>
+		<td><?= e($level); ?></td>
 	</tr>
 	<?php
 	}

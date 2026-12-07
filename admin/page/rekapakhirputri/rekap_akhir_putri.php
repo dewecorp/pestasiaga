@@ -1,6 +1,5 @@
 <?php
-$id = @$_GET['id'];
-$sql = $koneksi->query("SELECT * FROM tb_prestasi_pi WHERE id_prestasi_pi='$id'");
+// Peringkat dihitung langsung dari tb_rekap_pi di bawah.
 ?>
     <div class="body">
         <ol class="breadcrumb breadcrumb-bg-green">
@@ -76,10 +75,10 @@ $sql = $koneksi->query("SELECT * FROM tb_prestasi_pi WHERE id_prestasi_pi='$id'"
                                 }
                            ?>
                                 <tr>
-                                    <td><?=$no++."."; ?></td>
-                                    <td><?=$data['no_dada']; ?></td>
-                                    <td><?=$data['pangkalan']; ?></td>
-                                    <td><?=$data['nilai_akhir_pi']; ?></td>
+                                    <td><?= $no++ . "."; ?></td>
+                                    <td><?= e($data['no_dada']); ?></td>
+                                    <td><?= e($data['pangkalan']); ?></td>
+                                    <td><?= e($data['nilai_akhir_pi']); ?></td>
                                     <td>
                                         <span class="badge <?=$badge_color?>"><?=$predikat?></span>
                                     </td>

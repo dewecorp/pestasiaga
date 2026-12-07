@@ -5,10 +5,10 @@ $status_home = $data_panitia['status_home'] ?? 'Buka';
 if ($status_home == 'Tutup') {
     // Show closing message
     ?>
-    <div class="jumbotron hero bg-light-brown" style="<?= !empty($data_panitia['hero_image']) ? "background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('assets/images/".$data_panitia['hero_image']."'); background-size: cover; background-position: center; color: white;" : "" ?>">
+    <div class="jumbotron hero bg-light-brown" style="<?= !empty($data_panitia['hero_image']) ? "background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('assets/images/" . e(safe_basename($data_panitia['hero_image'])) . "'); background-size: cover; background-position: center; color: white;" : "" ?>">
         <div class="container">
             <h1>KEGIATAN SELESAI</h1>
-            <h2><?= $data_panitia['nama_kegiatan'] ?> <?= date('Y') ?></h2>
+            <h2><?= e($data_panitia['nama_kegiatan']) ?> <?= date('Y') ?></h2>
         </div>
     </div>
     <div class="container content-section">
@@ -21,11 +21,11 @@ if ($status_home == 'Tutup') {
                     <div class="body">
                          <?php if (!empty($data_panitia['tutup_image'])): ?>
                             <div style="text-align: center; margin-bottom: 20px;">
-                                <img src="assets/images/<?= $data_panitia['tutup_image'] ?>" alt="Tutup Image" style="max-width: 100%; height: auto; max-height: 400px; mix-blend-mode: multiply;">
+                                <img src="assets/images/<?= e(safe_basename($data_panitia['tutup_image'])) ?>" alt="Tutup Image" style="max-width: 100%; height: auto; max-height: 400px; mix-blend-mode: multiply;">
                             </div>
                         <?php endif; ?>
                          <div class="lead-message">
-                            <?= $data_panitia['pesan_tutup'] ?? 'Kegiatan telah selesai.' ?>
+                            <?= safe_html($data_panitia['pesan_tutup'] ?? 'Kegiatan telah selesai.') ?>
                          </div>
                     </div>
                 </div>
@@ -34,35 +34,33 @@ if ($status_home == 'Tutup') {
     </div>
     <?php
 } else {
-    // Fetch counts - Explicit connection to avoid scope issues
-    $koneksi_count = mysqli_connect("localhost","root","","pestasiaga");
-    
+    // Fetch counts memakai koneksi utama ($koneksi dari config/koneksi.php)
     // Default values
     $jml_taman = 0;
     $jml_juri = 0;
     $jml_pa = 0;
     $jml_pi = 0;
 
-    if ($koneksi_count) {
-        $q_taman = $koneksi_count->query("SELECT COUNT(*) as total FROM tb_taman");
+    if ($koneksi) {
+        $q_taman = $koneksi->query("SELECT COUNT(*) as total FROM tb_taman");
         if ($q_taman && $q_taman->num_rows > 0) {
             $row = $q_taman->fetch_assoc();
             $jml_taman = $row['total'];
         }
 
-        $q_juri = $koneksi_count->query("SELECT COUNT(*) as total FROM tb_juri");
+        $q_juri = $koneksi->query("SELECT COUNT(*) as total FROM tb_juri");
         if ($q_juri && $q_juri->num_rows > 0) {
             $row = $q_juri->fetch_assoc();
             $jml_juri = $row['total'];
         }
 
-        $q_pa = $koneksi_count->query("SELECT COUNT(*) as total FROM tb_peserta_pa");
+        $q_pa = $koneksi->query("SELECT COUNT(*) as total FROM tb_peserta_pa");
         if ($q_pa && $q_pa->num_rows > 0) {
             $row = $q_pa->fetch_assoc();
             $jml_pa = $row['total'];
         }
 
-        $q_pi = $koneksi_count->query("SELECT COUNT(*) as total FROM tb_peserta_pi");
+        $q_pi = $koneksi->query("SELECT COUNT(*) as total FROM tb_peserta_pi");
         if ($q_pi && $q_pi->num_rows > 0) {
             $row = $q_pi->fetch_assoc();
             $jml_pi = $row['total'];
@@ -295,10 +293,10 @@ if ($status_home == 'Tutup') {
             }
         }
     </style>
-    <div class="jumbotron hero bg-light-brown" style="<?= !empty($data_panitia['hero_image']) ? "background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('assets/images/".$data_panitia['hero_image']."'); background-size: cover; background-position: center; color: white;" : "" ?>">
+    <div class="jumbotron hero bg-light-brown" style="<?= !empty($data_panitia['hero_image']) ? "background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('assets/images/" . e(safe_basename($data_panitia['hero_image'])) . "'); background-size: cover; background-position: center; color: white;" : "" ?>">
         <div class="container">
             <h1 style="font-size: 60px; font-weight: bold;">Selamat Datang</h1>
-            <h2><?= $data_panitia['nama_kegiatan'] ?> <?= date('Y') ?></h2>
+            <h2><?= e($data_panitia['nama_kegiatan']) ?> <?= date('Y') ?></h2>
         </div>
     </div>
 
@@ -325,7 +323,7 @@ if ($status_home == 'Tutup') {
     <div class="container mobile-home-greeting" style="padding-top: 0;">
         <div class="mob-greeting-card">
             <div class="mob-greeting-avatar">
-                <img src="assets/images/<?= $data_panitia['logo'] ?>" alt="Logo">
+                <img src="assets/images/<?= e(safe_basename($data_panitia['logo'])) ?>" alt="Logo">
             </div>
             <div class="mob-greeting-text">
                 <div class="mob-greeting-title">Selamat Datang di</div>
@@ -598,7 +596,7 @@ if ($status_home == 'Tutup') {
                     <div class="welcome-body">
                         <?php if (!empty($data_panitia['info_image'])): ?>
                         <div class="welcome-media">
-                            <img src="assets/images/<?= $data_panitia['info_image'] ?>" alt="Ilustrasi Sambutan">
+                            <img src="assets/images/<?= e(safe_basename($data_panitia['info_image'])) ?>" alt="Ilustrasi Sambutan">
                         </div>
                         <?php endif; ?>
                         <div class="welcome-content">
@@ -606,7 +604,7 @@ if ($status_home == 'Tutup') {
                                 <i class="material-icons">campaign</i> Sambutan Panitia
                             </span>
                             <div class="welcome-text">
-                                <?= $data_panitia['pesan_beranda'] ?? '' ?>
+                                <?= safe_html($data_panitia['pesan_beranda'] ?? '') ?>
                             </div>
                         </div>
                     </div>
@@ -621,11 +619,11 @@ if ($status_home == 'Tutup') {
                 <div class="mob-welcome-card">
                     <?php if (!empty($data_panitia['info_image'])): ?>
                         <div class="mob-welcome-img">
-                            <img src="assets/images/<?= $data_panitia['info_image'] ?>" alt="Info Image">
+                            <img src="assets/images/<?= e(safe_basename($data_panitia['info_image'])) ?>" alt="Info Image">
                         </div>
                     <?php endif; ?>
                     <div class="mob-welcome-text">
-                        <?= $data_panitia['pesan_beranda'] ?? '' ?>
+                        <?= safe_html($data_panitia['pesan_beranda'] ?? '') ?>
                     </div>
                 </div>
             </div>

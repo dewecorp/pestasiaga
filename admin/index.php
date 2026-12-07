@@ -1,54 +1,46 @@
 <?php
 error_reporting(E_ALL ^ (E_NOTICE | E_WARNING));
-session_start();
 setlocale(LC_ALL, 'id-ID', 'id_ID');
 include "../config/fungsi_hari.php";
 include "../config/koneksi.php";
-$id = $_GET['id'];
+require_admin();
+$id = 0;
 //Inisialisasi nilai variabel awal
 $nama_pangkalan= "";
 $total_nilai=null;
 $nama_pangkalan1= "";
 $total_nilai1=null;
 //Query SQL untuk Barung Putra (Join Peserta & Rekap)
-$nama_pangkalan = "";
-$total_nilai = "";
+$labels_pa = [];
+$values_pa = [];
 $sql = $koneksi->query("SELECT p.pangkalan, r.nilai_akhir_pa
                         FROM tb_peserta_pa p
                         LEFT JOIN tb_rekap r ON p.id_pa = r.id_pa
                         ORDER BY CAST(r.nilai_akhir_pa AS UNSIGNED) DESC");
 while ($data = $sql->fetch_assoc()) {
-    $nama = $data['pangkalan'];
-    $nilai = isset($data['nilai_akhir_pa']) ? $data['nilai_akhir_pa'] : 0;
-    $nama_pangkalan .= "'$nama', ";
-    $total_nilai .= "'$nilai', ";
+    $labels_pa[] = (string)$data['pangkalan'];
+    $values_pa[] = isset($data['nilai_akhir_pa']) ? (float)$data['nilai_akhir_pa'] : 0;
 }
-// Hapus koma terakhir
-$nama_pangkalan = rtrim($nama_pangkalan, ", ");
-$total_nilai = rtrim($total_nilai, ", ");
+$labels_pa_json = json_encode($labels_pa, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+$values_pa_json = json_encode($values_pa);
 
 //Query SQL untuk Barung Putri (Join Peserta & Rekap)
-$nama_pangkalan1 = "";
-$total_nilai1 = "";
+$labels_pi = [];
+$values_pi = [];
 $sql1 = $koneksi->query("SELECT p.pangkalan, r.nilai_akhir_pi 
                          FROM tb_peserta_pi p 
                          LEFT JOIN tb_rekap_pi r ON p.id_pi = r.id_pi 
                          ORDER BY CAST(r.nilai_akhir_pi AS DECIMAL(10,2)) DESC");
 while ($data = $sql1->fetch_assoc()) {
-    $nama = $data['pangkalan'];
-    $nilai = isset($data['nilai_akhir_pi']) ? $data['nilai_akhir_pi'] : 0;
-    $nama_pangkalan1 .= "'$nama', ";
-    $total_nilai1 .= "'$nilai', ";
+    $labels_pi[] = (string)$data['pangkalan'];
+    $values_pi[] = isset($data['nilai_akhir_pi']) ? (float)$data['nilai_akhir_pi'] : 0;
 }
-// Hapus koma terakhir
-$nama_pangkalan1 = rtrim($nama_pangkalan1, ", ");
-$total_nilai1 = rtrim($total_nilai1, ", ");
-$id = @$_SESSION['id_user'];
-$sql = $koneksi->query("SELECT * FROM tb_user WHERE id ='$id'");
-$tampil = $sql->fetch_assoc();
+$labels_pi_json = json_encode($labels_pi, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+$values_pi_json = json_encode($values_pi);
+$id = (int)($_SESSION['id_user'] ?? 0);
+$tampil = db_one($koneksi, "SELECT * FROM tb_user WHERE id = ?", [$id]);
 $sql_logo = $koneksi->query("SELECT * FROM tb_panitia");
 $data = $sql_logo->fetch_assoc();
-require_admin();
 
 $page = $_GET['page'] ?? '';
 $admin_titles = [
@@ -1167,10 +1159,10 @@ $current_title = $admin_titles[$page] ?? 'Dashboard Admin';
         var myChart = new Chart(ctx, {
             type: 'horizontalBar',
             data: {
-                labels: [<?php echo $nama_pangkalan; ?>],
+                labels: <?php echo $labels_pa_json; ?>,
                 datasets: [{
                     label: '# NILAI BARUNG PUTRA',
-                    data: [<?php echo $total_nilai; ?>],
+                    data: <?php echo $values_pa_json; ?>,
                     backgroundColor: 'rgba(54, 162, 235, 0.5)',
                     borderColor: 'rgba(54, 162, 235, 1)',
                     borderWidth: 1
@@ -1200,10 +1192,10 @@ $current_title = $admin_titles[$page] ?? 'Dashboard Admin';
         var myChart = new Chart(ctx, {
             type: 'horizontalBar',
             data: {
-                labels: [<?=$nama_pangkalan1; ?>],
+                labels: <?= $labels_pi_json ?>,
                 datasets: [{
                     label: '# NILAI BARUNG PUTRI',
-                    data: [<?=$total_nilai1; ?>],
+                    data: <?= $values_pi_json ?>,
                     backgroundColor: 'rgba(76, 175, 80, 0.5)',
                     borderColor: 'rgba(76, 175, 80, 1)',
                     borderWidth: 1

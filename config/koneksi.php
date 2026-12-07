@@ -35,6 +35,17 @@ foreach ($schema_columns as $column => $definition) {
     }
 }
 
+// Pastikan kolom foto user tersedia agar edit user tidak gagal.
+$user_schema_columns = [
+    'foto' => 'VARCHAR(255) NOT NULL DEFAULT ""'
+];
+foreach ($user_schema_columns as $column => $definition) {
+    $column_check = $koneksi->query("SHOW COLUMNS FROM tb_user LIKE '" . $column . "'");
+    if ($column_check && $column_check->num_rows === 0) {
+        $koneksi->query("ALTER TABLE tb_user ADD COLUMN `" . $column . "` " . $definition);
+    }
+}
+
 // Deteksi base URL aplikasi relatif terhadap document root (untuk redirect yang benar)
 if (!defined('BASE_URL')) {
 	$appRoot = str_replace('\\', '/', dirname(__DIR__));

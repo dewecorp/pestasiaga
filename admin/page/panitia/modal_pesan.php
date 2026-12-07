@@ -38,12 +38,12 @@ while ($data = $sql->fetch_assoc()) {
                             <div class="form-group">
                                 <?php if (!empty($data['info_image'])): ?>
                                     <div class="image" style="margin-bottom: 10px;">
-                                        <img src="../assets/images/<?=$data['info_image']; ?>" width="200" alt="Info Image" class="img-thumbnail" />
+                                        <img src="../assets/images/<?= e(safe_basename($data['info_image'])); ?>" width="200" alt="Info Image" class="img-thumbnail" />
                                     </div>
                                 <?php endif; ?>
                                 <div class="form-line">
                                     <input type="file" name="info_image" class="form-control">
-                                    <input type="hidden" name="info_image_lama" value="<?=$data['info_image']; ?>">
+                                    <input type="hidden" name="info_image_lama" value="<?= e(safe_basename($data['info_image'])); ?>">
                                 </div>
                                 <small class="text-info">* Format gambar: JPG, PNG, GIF. Biarkan kosong jika tidak ingin mengganti.</small>
                             </div>
@@ -65,12 +65,12 @@ while ($data = $sql->fetch_assoc()) {
                             <div class="form-group">
                                 <?php if (!empty($data['tutup_image'])): ?>
                                     <div class="image" style="margin-bottom: 10px;">
-                                        <img src="../assets/images/<?=$data['tutup_image']; ?>" width="200" alt="Tutup Image" class="img-thumbnail" />
+                                        <img src="../assets/images/<?= e(safe_basename($data['tutup_image'])); ?>" width="200" alt="Tutup Image" class="img-thumbnail" />
                                     </div>
                                 <?php endif; ?>
                                 <div class="form-line">
                                     <input type="file" name="tutup_image" class="form-control">
-                                    <input type="hidden" name="tutup_image_lama" value="<?=$data['tutup_image']; ?>">
+                                    <input type="hidden" name="tutup_image_lama" value="<?= e(safe_basename($data['tutup_image'])); ?>">
                                 </div>
                                 <small class="text-info">* Format gambar: JPG, PNG, GIF. Biarkan kosong jika tidak ingin mengganti.</small>
                             </div>
@@ -103,41 +103,39 @@ while ($data = $sql->fetch_assoc()) {
 if (isset($_POST['ubah_pesan'])) {
     csrf_verify();
     $id = (int)($_POST['id'] ?? 0);
-    $pesan_beranda = $_POST['pesan_beranda'];
-    $pesan_tutup = $_POST['pesan_tutup'];
-    $status_home = $_POST['status_home'];
+    $pesan_beranda = $_POST['pesan_beranda'] ?? '';
+    $pesan_tutup = $_POST['pesan_tutup'] ?? '';
+    $status_home = ($_POST['status_home'] ?? 'Buka') === 'Tutup' ? 'Tutup' : 'Buka';
     
-    $info_image_lama = $_POST['info_image_lama'];
+    $info_image_lama = safe_basename($_POST['info_image_lama'] ?? '');
     $nama_image = $info_image_lama;
 
     if (!empty($_FILES['info_image']['name'])) {
-        $sumber     = $_FILES['info_image']['tmp_name'];
-        $ekstensi   = explode(".", $_FILES['info_image']['name']);
-        $nama_image = "info-".round(microtime(true)).".".end($ekstensi);
-        $upload     = move_uploaded_file($sumber, "../assets/images/".$nama_image);
-        if ($upload) {
-            if (!empty($info_image_lama) && file_exists("../assets/images/".$info_image_lama)) {
-                unlink("../assets/images/".$info_image_lama);
+        $uploaded = safe_upload($_FILES['info_image'], __DIR__ . '/../../../assets/images/', 'info');
+        if ($uploaded) {
+            $nama_image = $uploaded;
+            if (!empty($info_image_lama)) {
+                $old_file = __DIR__ . '/../../../assets/images/' . $info_image_lama;
+                if (is_file($old_file)) {
+                    @unlink($old_file);
+                }
             }
-        } else {
-            $nama_image = $info_image_lama;
         }
     }
     
-    $tutup_image_lama = $_POST['tutup_image_lama'];
+    $tutup_image_lama = safe_basename($_POST['tutup_image_lama'] ?? '');
     $nama_image_tutup = $tutup_image_lama;
 
     if (!empty($_FILES['tutup_image']['name'])) {
-        $sumber_tutup   = $_FILES['tutup_image']['tmp_name'];
-        $ekstensi_tutup = explode(".", $_FILES['tutup_image']['name']);
-        $nama_image_tutup = "tutup-".round(microtime(true)).".".end($ekstensi_tutup);
-        $upload_tutup   = move_uploaded_file($sumber_tutup, "../assets/images/".$nama_image_tutup);
-        if ($upload_tutup) {
-            if (!empty($tutup_image_lama) && file_exists("../assets/images/".$tutup_image_lama)) {
-                unlink("../assets/images/".$tutup_image_lama);
+        $uploaded_tutup = safe_upload($_FILES['tutup_image'], __DIR__ . '/../../../assets/images/', 'tutup');
+        if ($uploaded_tutup) {
+            $nama_image_tutup = $uploaded_tutup;
+            if (!empty($tutup_image_lama)) {
+                $old_file = __DIR__ . '/../../../assets/images/' . $tutup_image_lama;
+                if (is_file($old_file)) {
+                    @unlink($old_file);
+                }
             }
-        } else {
-            $nama_image_tutup = $tutup_image_lama;
         }
     }
 

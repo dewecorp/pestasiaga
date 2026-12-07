@@ -9,6 +9,12 @@ if (empty($_SESSION['level']) || $_SESSION['level'] !== 'admin') {
     exit;
 }
 
+$csrf_token = $_POST['csrf_token'] ?? '';
+if (empty($_SESSION['csrf_token']) || !is_string($csrf_token) || !hash_equals($_SESSION['csrf_token'], $csrf_token)) {
+    echo json_encode(['status' => 'error', 'message' => 'Token keamanan tidak valid. Muat ulang halaman.']);
+    exit;
+}
+
 $type = isset($_POST['type']) ? $_POST['type'] : '';
 $id = isset($_POST['id']) ? $_POST['id'] : '';
 $peserta_id = isset($_POST['peserta_id']) ? $_POST['peserta_id'] : '';

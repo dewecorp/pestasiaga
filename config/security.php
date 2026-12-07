@@ -22,6 +22,85 @@ function e($value)
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/**
+ * Sanitize limited rich text from CKEditor.
+ * Keeps basic formatting tags, removes scripts/events/unsafe URLs.
+ */
+function safe_html($html)
+{
+    $html = (string)$html;
+    if (trim($html) === '') {
+        return '';
+    }
+
+    $allowed = [
+        'p' => [], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [],
+        'ul' => [], 'ol' => [], 'li' => [], 'h1' => [], 'h2' => [], 'h3' => [], 'h4' => [],
+        'h5' => [], 'h6' => [], 'blockquote' => [], 'span' => [], 'div' => [],
+        'a' => ['href', 'title', 'target', 'rel'],
+    ];
+
+    $previous = libxml_use_internal_errors(true);
+    $doc = new DOMDocument('1.0', 'UTF-8');
+    $loaded = $doc->loadHTML(
+        '<?xml encoding="utf-8" ?><div id="safe-html-root">' . $html . '</div>',
+        LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD
+    );
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+
+    if (!$loaded || !$doc->documentElement) {
+        return e(strip_tags($html));
+    }
+
+    $walk = function (DOMNode $node) use (&$walk, $allowed) {
+        foreach (iterator_to_array($node->childNodes) as $child) {
+            if ($child->nodeType === XML_COMMENT_NODE) {
+                $node->removeChild($child);
+                continue;
+            }
+            if ($child->nodeType !== XML_ELEMENT_NODE) {
+                continue;
+            }
+
+            $tag = strtolower($child->nodeName);
+            if (!isset($allowed[$tag])) {
+                while ($child->firstChild) {
+                    $node->insertBefore($child->firstChild, $child);
+                }
+                $node->removeChild($child);
+                continue;
+            }
+
+            for ($i = $child->attributes->length - 1; $i >= 0; $i--) {
+                $attr = $child->attributes->item($i);
+                if (!in_array(strtolower($attr->name), $allowed[$tag], true)) {
+                    $child->removeAttribute($attr->name);
+                }
+            }
+
+            if ($tag === 'a') {
+                $href = trim($child->getAttribute('href'));
+                if ($href !== '' && !preg_match('#^(https?:|mailto:|/|\#)#i', $href)) {
+                    $child->removeAttribute('href');
+                }
+                $child->setAttribute('rel', 'noopener noreferrer');
+            }
+
+            $walk($child);
+        }
+    };
+
+    $root = $doc->documentElement;
+    $walk($root);
+
+    $out = '';
+    foreach ($root->childNodes as $child) {
+        $out .= $doc->saveHTML($child);
+    }
+    return $out;
+}
+
 /** Get (or create) the per-session CSRF token. */
 function csrf_token()
 {
@@ -132,6 +211,62 @@ function db_all($koneksi, $sql, $params = [])
     }
     $stmt->close();
     return $rows;
+}
+
+/** File path for per-IP+username login throttle state. */
+function login_throttle_file($username)
+{
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : 'unknown';
+    return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ps-login-' . hash('sha256', $ip . '|' . strtolower((string)$username)) . '.json';
+}
+
+/**
+ * Check login throttle.
+ * Returns ['blocked' => bool, 'retry' => seconds].
+ */
+function login_throttle_status($username, $max = 5, $window = 900)
+{
+    $file = login_throttle_file($username);
+    if (!is_file($file)) {
+        return ['blocked' => false, 'retry' => 0];
+    }
+    $data = json_decode((string)@file_get_contents($file), true);
+    if (!is_array($data)) {
+        @unlink($file);
+        return ['blocked' => false, 'retry' => 0];
+    }
+    $first = (int)($data['first'] ?? 0);
+    $count = (int)($data['count'] ?? 0);
+    $now = time();
+    if ($first <= 0 || $now - $first > $window) {
+        @unlink($file);
+        return ['blocked' => false, 'retry' => 0];
+    }
+    if ($count >= $max) {
+        return ['blocked' => true, 'retry' => max(1, $window - ($now - $first))];
+    }
+    return ['blocked' => false, 'retry' => 0];
+}
+
+/** Record one failed login attempt. */
+function login_record_failure($username, $window = 900)
+{
+    $file = login_throttle_file($username);
+    $now = time();
+    $data = ['first' => $now, 'count' => 1];
+    if (is_file($file)) {
+        $old = json_decode((string)@file_get_contents($file), true);
+        if (is_array($old) && (int)($old['first'] ?? 0) > $now - $window) {
+            $data = ['first' => (int)$old['first'], 'count' => (int)($old['count'] ?? 0) + 1];
+        }
+    }
+    @file_put_contents($file, json_encode($data), LOCK_EX);
+}
+
+/** Clear login failures after a successful login. */
+function login_clear_failures($username)
+{
+    @unlink(login_throttle_file($username));
 }
 
 /** Strip directory components to prevent path traversal. */

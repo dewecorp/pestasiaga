@@ -327,6 +327,7 @@ window.addEventListener('load', function() {
             url: 'ajax/update_nilai.php',
             type: 'POST',
             data: {
+                csrf_token: '<?= e(csrf_token()) ?>',
                 type: 'putri',
                 id: id,
                 peserta_id: peserta_id,

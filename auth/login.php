@@ -17,7 +17,7 @@ header("location:../index.php");
     <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
     <title>Login Pesta Siaga <?=date('Y')?></title>
     <!-- Favicon-->
-    <link rel="icon" href="../assets/images/<?=$data['logo']; ?>" type="image/x-icon">
+    <link rel="icon" href="../assets/images/<?= e(safe_basename($data['logo'] ?? '')); ?>" type="image/x-icon">
     <!-- Google Fonts -->
     <link href="../assets/css/material-google-font.css" rel="stylesheet" type="text/css">
     <link href="../assets/css/roboto-google-font.css" rel="stylesheet" type="text/css">
@@ -39,10 +39,30 @@ header("location:../index.php");
         height: 130px;
     }
 
-    body {
-        background-image: url('../assets/images/<?=$data['bg']; ?>');
+    html {
+        height: 100%;
+    }
+
+    body.login-page {
+        background-image: url('../assets/images/<?= e(safe_basename($data['bg'] ?? '')); ?>');
         background-size: cover;
-        overflow: hidden;
+        background-position: center;
+        background-attachment: fixed;
+        min-height: 100vh;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow-y: auto;
+    }
+
+    body.login-page .login-box {
+        width: 100%;
+        max-width: 360px;
+        margin: 0;
     }
 
     h1 {
@@ -56,6 +76,13 @@ header("location:../index.php");
         text-align: center;
     }
 
+    .login-footer {
+        margin-top: 15px;
+        text-align: center;
+        color: #777;
+        font-size: 12px;
+    }
+
 </style>
 
 <body class="login-page">
@@ -64,7 +91,7 @@ header("location:../index.php");
                 <div class="body">
                     <div class="logo">
                         <div align="center">
-                            <img src="../assets/images//<?=$data['logo']; ?>" alt="Login">
+                            <img src="../assets/images/<?= e(safe_basename($data['logo'] ?? '')); ?>" alt="Login">
                         </div>
                         <h1>SISTEM INFORMASI NILAI</h1>
                         <h4 style="text-transform: uppercase;"><?=htmlspecialchars($data['nama_kegiatan']); ?> <?=date('Y')?></h4>
@@ -88,12 +115,21 @@ header("location:../index.php");
                                 <i class="material-icons">lock</i>
                             </span>
                             <div class="form-line">
-                                <input type="password" class="form-control" name="password" placeholder="Password" required>
+                                <input type="password" class="form-control" name="password" id="passwordInput"
+                                       placeholder="Password" autocomplete="current-password" required>
                             </div>
+                            <span class="input-group-addon" id="togglePassword" role="button" tabindex="0"
+                                  aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password"
+                                  style="cursor:pointer; user-select:none;">
+                                <i class="material-icons" id="togglePasswordIcon">visibility</i>
+                            </span>
                         </div>
                         <button class="btn btn-success btn-block btn-lg waves-effect" type="submit" name="login"><strong>LOGIN</strong>
                         </button>
                     </form>
+                    <div class="login-footer align-center">
+                        Sistem Informasi Nilai &copy; <?= date('Y') ?>
+                    </div>
                 </div>
             </div>
         </div>
@@ -108,11 +144,35 @@ header("location:../index.php");
         <!-- Custom Js -->
         <script src="../assets/js/admin.js"></script>
         <script src="../assets/js/pages/examples/sign-in.js"></script>
-    <div class="legal align-center" style="color: #ffffff; position: fixed; bottom: 50px; width: 100%; text-align: center;">
-        <div class="copyright">
-            SISTEM INFORMASI NILAI &copy; <?=date('Y')?>
-        </div>
-    </div>
+    <script>
+        (function () {
+            var toggle = document.getElementById('togglePassword');
+            var input = document.getElementById('passwordInput');
+            var icon = document.getElementById('togglePasswordIcon');
+            if (!toggle || !input || !icon) return;
+
+            function setVisible(visible) {
+                input.type = visible ? 'text' : 'password';
+                icon.textContent = visible ? 'visibility_off' : 'visibility';
+                toggle.setAttribute('aria-pressed', visible ? 'true' : 'false');
+                toggle.setAttribute('aria-label', visible ? 'Sembunyikan password' : 'Tampilkan password');
+                toggle.setAttribute('title', visible ? 'Sembunyikan password' : 'Tampilkan password');
+            }
+
+            function togglePassword() {
+                setVisible(input.type === 'password');
+                input.focus();
+            }
+
+            toggle.addEventListener('click', togglePassword);
+            toggle.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    togglePassword();
+                }
+            });
+        })();
+    </script>
 </body>
 
 </html>
@@ -121,43 +181,60 @@ header("location:../index.php");
         csrf_verify();
         $username = trim($_POST['username'] ?? '');
         $pass     = $_POST['password'] ?? '';
-        
+
+        $throttle = login_throttle_status($username);
+        if ($throttle['blocked']) {
+            $menit = max(1, (int)ceil($throttle['retry'] / 60));
+            echo '<script>Swal.fire({icon:"warning",title:"Terlalu Banyak Percobaan",text:"Coba lagi dalam ' . $menit . ' menit."});</script>';
+            exit;
+        }
+
         $user = db_one($koneksi, "SELECT * FROM tb_user WHERE username = ?", [$username]);
         
         $authenticated = false;
-        if ($user) {
-            // Check password hash or fallback to plaintext
-            if (password_verify($pass, $user['password'])) {
-                $authenticated = true;
-            } elseif ($user['password'] === $pass) {
-                $authenticated = true;
-                // Upgrade plaintext password to hash automatically
+        if ($user && password_verify($pass, $user['password'])) {
+            $authenticated = true;
+
+            // Upgrade hash otomatis jika algoritma default berubah.
+            if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
                 $newHash = password_hash($pass, PASSWORD_DEFAULT);
                 db_exec($koneksi, "UPDATE tb_user SET password = ? WHERE id = ?", [$newHash, $user['id']]);
             }
         }
         
         if ($authenticated) {
+            login_clear_failures($username);
             session_regenerate_id(true);
             $_SESSION['level'] = $user['level'];
             $_SESSION['id_user'] = $user['id'];
             $_SESSION['nama'] = $user['nama'];
             
-            if ($_SESSION['level'] == "admin") {
-                header("location:../admin/index.php");
-                exit;
-            } elseif ($_SESSION['level'] == "peserta") {
-                header("location:../index.php");
-                exit;
-            }
+            $redirect_url = ($_SESSION['level'] == "admin") ? '../admin/index.php' : '../index.php';
+            ?>
+<script type="text/javascript">
+    Swal.fire({
+        icon: 'success',
+        title: 'Login Berhasil',
+        text: 'Selamat datang. Mengalihkan ke halaman utama...',
+        timer: 1500,
+        showConfirmButton: false,
+        allowOutsideClick: false
+    }).then(function () {
+        window.location.href = '<?= $redirect_url ?>';
+    });
+</script>
+<?php
+            exit;
         } else {
+            login_record_failure($username);
 ?>
 <script type="text/javascript">
     Swal.fire({
         icon: 'error',
-        title: 'Mohon Maaf Kakak',
-        text: 'Login Gagal, Username/Password Salah',
-    })
+        title: 'Login Gagal',
+        text: 'Username atau password salah.',
+        confirmButtonText: 'Coba Lagi'
+    });
 </script>
 <?php
         }

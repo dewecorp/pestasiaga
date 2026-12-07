@@ -1,5 +1,6 @@
 <?php
 include "../config/koneksi.php";
+require_admin();
 $jenis_code = $_GET['jenis'] ?? 'pa';
 $jenis_name = ($jenis_code === 'pi') ? 'Putri' : 'Putra';
 $filename = "Template_Impor_Peserta_Barung_" . $jenis_name . ".xls";

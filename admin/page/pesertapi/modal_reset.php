@@ -1,5 +1,6 @@
 <?php
 if (isset($_POST['reset_pi'])) {
+    csrf_verify();
     $koneksi->query("SET FOREIGN_KEY_CHECKS = 0");
     $reset_pi = $koneksi->query("TRUNCATE TABLE tb_peserta_pi");
     $reset_rekap_pi = $koneksi->query("TRUNCATE TABLE tb_rekap_pi");
@@ -57,6 +58,7 @@ if (isset($_POST['reset_pi'])) {
             </div>
             <div class="modal-footer">
                 <form method="post">
+                    <?= csrf_field() ?>
                     <button type="submit" name="reset_pi" class="btn btn-danger waves-effect">YA, RESET SEKARANG</button>
                     <button type="button" class="btn btn-link waves-effect" data-dismiss="modal">BATAL</button>
                 </form>

@@ -23,8 +23,8 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= $data_panitia['nama_kegiatan'] ?></title>
-    <link rel="icon" href="assets/images/<?= $data_panitia['logo'] ?>" type="image/x-icon">
+    <title><?= e($data_panitia['nama_kegiatan']) ?></title>
+    <link rel="icon" href="assets/images/<?= e(safe_basename($data_panitia['logo'])) ?>" type="image/x-icon">
     <!-- Bootstrap Core Css -->
     <link href="assets/plugins/bootstrap/css/bootstrap.css" rel="stylesheet">
     <!-- Google Fonts -->
@@ -915,8 +915,8 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
                     </a>
                 <?php else: ?>
                     <div class="mob-header-brand">
-                        <img src="assets/images/<?= $data_panitia['logo'] ?>" alt="Logo">
-                        <span><?= htmlspecialchars($data_panitia['nama_kegiatan'] ?? '') ?></span>
+                        <img src="assets/images/<?= e(safe_basename($data_panitia['logo'])) ?>" alt="Logo">
+                        <span><?= e($data_panitia['nama_kegiatan'] ?? '') ?></span>
                     </div>
                     <a href="auth/login.php" target="_blank" class="mob-header-btn" title="Login Admin">
                         <i class="material-icons" style="font-size:20px; color:#d7ccc8;">settings</i>
@@ -927,8 +927,8 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
             <!-- Desktop Navbar (Hanya tampil di mode desktop >= 768px) -->
             <div class="navbar-header desktop-navbar-header">
                 <a class="navbar-brand" href="./">
-                    <img src="assets/images/<?= $data_panitia['logo'] ?>" alt="Logo" style="height: 30px; display: inline-block; margin-right: 10px; vertical-align: top;">
-                    <span class="brand-text"><?= $data_panitia['nama_kegiatan'] ?> <?= date('Y') ?></span>
+                    <img src="assets/images/<?= e(safe_basename($data_panitia['logo'])) ?>" alt="Logo" style="height: 30px; display: inline-block; margin-right: 10px; vertical-align: top;">
+                    <span class="brand-text"><?= e($data_panitia['nama_kegiatan']) ?> <?= date('Y') ?></span>
                 </a>
             </div>
             <div id="navbar" class="navbar-collapse collapse desktop-navbar-collapse">
@@ -1012,7 +1012,7 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
     <!-- Footer -->
     <footer>
         <div class="container">
-            <p>&copy; <?= date('Y') ?> <?= $data_panitia['nama_kegiatan'] ?>. All rights reserved.</p>
+            <p>&copy; <?= date('Y') ?> <?= e($data_panitia['nama_kegiatan']) ?>. All rights reserved.</p>
         </div>
     </footer>
 

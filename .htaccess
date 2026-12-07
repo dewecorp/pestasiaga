@@ -2,6 +2,12 @@ Options -Indexes -MultiViews
 
 RewriteEngine On
 
+# Blokir akses HTTP ke file/folder sensitif
+RewriteRule (^|/)\.git(/|$) - [F,L]
+RewriteRule ^(config|admin/backup_data)(/|$) - [F,L,NC]
+RewriteRule (^|/)(debug|composer\.(json|lock))$ - [F,L,NC]
+RewriteRule \.(sql|zip|bat|bak|log|ini|env|sh|ps1)$ - [F,L,NC]
+
 # Hilangkan index.php dari URL (GET/HEAD saja) tanpa merusak subfolder
 RewriteCond %{REQUEST_METHOD} !=POST
 RewriteCond %{THE_REQUEST} \s([^?#\s]*)/index\.php[\s?#] [NC]
@@ -23,12 +29,15 @@ RewriteRule ^(.+?)/?$ $1.php [L,QSA]
     Deny from all
 </FilesMatch>
 
-<Files "config/koneksi.php">
+<FilesMatch "\.(sql|zip|bat|bak|log|ini|env|sh|ps1)$">
     Order allow,deny
     Deny from all
-</Files>
+</FilesMatch>
 
-<Files "*.sql">
-    Order allow,deny
-    Deny from all
-</Files>
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; font-src 'self' data: https://fonts.gstatic.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+</IfModule>

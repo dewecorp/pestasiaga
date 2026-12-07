@@ -1,13 +1,12 @@
 <?php
-session_start();
-error_reporting();
+error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING);
 setlocale(LC_ALL, 'id-ID', 'id_ID');
 include "../config/koneksi.php";
+require_admin();
 
-$id = @$_GET['id'];
-$id = @$_SESSION['id_user'];
-$peserta_pa = $koneksi->query("SELECT * FROM tb_peserta_pa WHERE id_pa='$id'");
-$peserta_pi = $koneksi->query("SELECT * FROM tb_peserta_pi WHERE id_pi='$id'");
+$id = (int)($_SESSION['id_user'] ?? 0);
+$peserta_pa = db_all($koneksi, "SELECT * FROM tb_peserta_pa WHERE id_pa = ?", [$id]);
+$peserta_pi = db_all($koneksi, "SELECT * FROM tb_peserta_pi WHERE id_pi = ?", [$id]);
 $panitia = $koneksi->query("SELECT * FROM tb_panitia");
 $data = $panitia->fetch_assoc();
 // mengambil data taman
@@ -24,9 +23,8 @@ $data_juri = $koneksi->query("SELECT * FROM tb_juri");
 // menghitung data juri
 $jumlah_juri = $data_juri->num_rows;
 $total_peserta = $jumlah_peserta_pa + $jumlah_peserta_pi;
-$sql = $koneksi->query("SELECT * FROM tb_user WHERE id ='$id'");
-$tampil = $sql->fetch_assoc();
-$level = ($tampil['level'] == 'admin') ? "Admin" : "Peserta";
+$tampil = db_one($koneksi, "SELECT * FROM tb_user WHERE id = ?", [$id]);
+$level = (($tampil['level'] ?? '') == 'admin') ? "Admin" : "Peserta";
 
 ?>
     <style>
@@ -445,7 +443,7 @@ $level = ($tampil['level'] == 'admin') ? "Admin" : "Peserta";
     </div>
     <!-- #END# Widgets -->
     <div class="row clearfix">
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+        <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12">
             <div class="card">
                 <div class="header bg-green">
                     <h2>GRAFIK NILAI BARUNG PUTRA</h2>
@@ -457,7 +455,7 @@ $level = ($tampil['level'] == 'admin') ? "Admin" : "Peserta";
                 </div>
             </div>
         </div>
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
+        <div class="col-lg-6 col-md-6 col-sm-12 col-xs-12">
             <div class="card">
                 <div class="header bg-green">
                     <h2>GRAFIK NILAI BARUNG PUTRI</h2>

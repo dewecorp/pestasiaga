@@ -66,9 +66,9 @@ while ($r = $sql_pi->fetch_assoc()) $rows_pi[] = $r;
                                 ?>
                                 <tr>
                                     <td align="center"><?= $i + 1 ?></td>
-                                    <td align="center"><?= $data['no_dada'] ?></td>
-                                    <td><?= $data['pangkalan'] ?></td>
-                                    <td align="center"><strong><?= $data['nilai_akhir_pa'] ?></strong></td>
+                                    <td align="center"><?= e($data['no_dada']) ?></td>
+                                    <td><?= e($data['pangkalan']) ?></td>
+                                    <td align="center"><strong><?= e($data['nilai_akhir_pa']) ?></strong></td>
                                     <td align="center"><span class="label <?= $badge_color ?>"><?= $predikat ?></span></td>
                                 </tr>
                                 <?php endforeach; ?>
@@ -113,9 +113,9 @@ while ($r = $sql_pi->fetch_assoc()) $rows_pi[] = $r;
                                 ?>
                                 <tr>
                                     <td align="center"><?= $i + 1 ?></td>
-                                    <td align="center"><?= $data['no_dada'] ?></td>
-                                    <td><?= $data['pangkalan'] ?></td>
-                                    <td align="center"><strong><?= $data['nilai_akhir_pi'] ?></strong></td>
+                                    <td align="center"><?= e($data['no_dada']) ?></td>
+                                    <td><?= e($data['pangkalan']) ?></td>
+                                    <td align="center"><strong><?= e($data['nilai_akhir_pi']) ?></strong></td>
                                     <td align="center"><span class="label <?= $badge_color ?>"><?= $predikat ?></span></td>
                                 </tr>
                                 <?php endforeach; ?>
@@ -157,7 +157,7 @@ while ($r = $sql_pi->fetch_assoc()) $rows_pi[] = $r;
                 <div style="font-size:11px; color:#78909c;">No Dada: #<?= htmlspecialchars($data['no_dada']) ?></div>
             </div>
             <div style="text-align:right;">
-                <div style="font-size:20px; font-weight:800; color:#1565c0; line-height:1;"><?= $data['nilai_akhir_pa'] ?></div>
+                <div style="font-size:20px; font-weight:800; color:#1565c0; line-height:1;"><?= e($data['nilai_akhir_pa']) ?></div>
                 <span class="label <?= $badge_color ?>" style="display:inline-block; margin-top:4px;"><?= $predikat ?></span>
             </div>
         </div>
@@ -191,7 +191,7 @@ while ($r = $sql_pi->fetch_assoc()) $rows_pi[] = $r;
                 <div style="font-size:11px; color:#78909c;">No Dada: #<?= htmlspecialchars($data['no_dada']) ?></div>
             </div>
             <div style="text-align:right;">
-                <div style="font-size:20px; font-weight:800; color:#c2185b; line-height:1;"><?= $data['nilai_akhir_pi'] ?></div>
+                <div style="font-size:20px; font-weight:800; color:#c2185b; line-height:1;"><?= e($data['nilai_akhir_pi']) ?></div>
                 <span class="label <?= $badge_color ?>" style="display:inline-block; margin-top:4px;"><?= $predikat ?></span>
             </div>
         </div>

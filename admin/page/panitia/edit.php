@@ -1,7 +1,11 @@
 <?php
-$id = @$_GET['id'];
-$sql = $koneksi->query("SELECT * FROM tb_panitia WHERE id_panitia='$id'");
-$data = $sql->fetch_assoc();
+require_once __DIR__ . '/../../../config/koneksi.php';
+require_admin();
+
+$id = (int)($_GET['id'] ?? 0);
+$data = db_one($koneksi, "SELECT * FROM tb_panitia WHERE id_panitia = ?", [$id]);
+$data = $data ?: [];
+$logo_lama = safe_basename($data['logo'] ?? '');
 ?>
     <div class="row clearfix">
         <div class="col-lg-12">
@@ -15,38 +19,39 @@ $data = $sql->fetch_assoc();
                     <div class="row clearfix">
                         <div class="col-sm-6 col-sm-offset-3">
                             <form action="#" method="POST" enctype="multipart/form-data">
+                                <?= csrf_field() ?>
                                 <div class="form-group">
                                     <div class="form-line">
                                         <label for="nama_kegiatan">Nama Kegiatan</label>
-                                        <input type="hidden" name="id" value="<?=$data['id_panitia'];?>">
-                                        <input type="text" name="nama_kegiatan" value="<?= isset($data['nama_kegiatan']) ? $data['nama_kegiatan'] : '' ?>" class="form-control" />
+                                        <input type="hidden" name="id" value="<?= (int)($data['id_panitia'] ?? 0); ?>">
+                                        <input type="text" name="nama_kegiatan" value="<?= e($data['nama_kegiatan'] ?? ''); ?>" class="form-control" />
                                     </div>
                                 </div>
                                 <div class="form-group">
                                     <div class="form-line">
                                         <label for="ketua">Ketua Panitia</label>
-                                        <input type="text" name="ketua" value="<?=$data['ketua_panitia']; ?>" class="form-control" />
+                                        <input type="text" name="ketua" value="<?= e($data['ketua_panitia'] ?? ''); ?>" class="form-control" />
                                     </div>
                                 </div>
                                 <div class="form-group">
                                     <div class="form-line">
                                         <label for="juri">Ketua Dewan Juri</label>
-                                        <input type="text" name="juri" value="<?=$data['ketua_juri']; ?>" class="form-control" />
+                                        <input type="text" name="juri" value="<?= e($data['ketua_juri'] ?? ''); ?>" class="form-control" />
                                     </div>
                                 </div>
                                 <div class="form-group">
                                     <div class="form-line">
                                         <label for="kwarran">Ketua Kwartir</label>
-                                        <input type="text" name="kwarran" value="<?=$data['ka_kwarran']; ?>" class="form-control" />
+                                        <input type="text" name="kwarran" value="<?= e($data['ka_kwarran'] ?? ''); ?>" class="form-control" />
                                     </div>
                                 </div>
                                 <div class="form-group">
                                     <div class="image">
-                                        <img src="assets/images/<?=$data['logo']; ?>" width="100" height="100" alt="Logo" />
+                                        <img src="../assets/images/<?= e($logo_lama); ?>" width="100" height="100" alt="Logo" />
                                     </div>
                                 </div>
                                 <div class="form-group">
-                                    <input class="form-control" type="hidden" name="logo_lama" value="<?=$data['logo']; ?>">
+                                    <input class="form-control" type="hidden" name="logo_lama" value="<?= e($logo_lama); ?>">
                                     <input class="form-control" type="file" name="logo">
                                     <span>
                                         <font color="red"><i>*Abaikan Jika Logo Tidak Diganti</i></font>
@@ -64,46 +69,64 @@ $data = $sql->fetch_assoc();
         </div>
     </div>
     <?php
-    if ($_POST['edit']) {
-    $ketua = $_POST['ketua'];
-    $juri = $_POST['juri'];
-    $kwarran = $_POST['kwarran'];
-    $nama_kegiatan = $_POST['nama_kegiatan'];
-    $cek = $koneksi->query("SHOW COLUMNS FROM tb_panitia LIKE 'nama_kegiatan'");
-    if ($cek->num_rows == 0) {
-    $koneksi->query("ALTER TABLE tb_panitia ADD nama_kegiatan VARCHAR(255) NOT NULL DEFAULT ''");
-    }
-    $sumber = $_FILES['logo']['tmp_name'];
-    $ekstensi = explode(".", $_FILES['logo']['name']);
-    $nama_logo = "logo-".round(microtime(true)).".".end($ekstensi);
-    $upload = move_uploaded_file($sumber, "assets/images/".$nama_logo);
-    if ($upload) {
-    $koneksi->query("UPDATE tb_panitia SET nama_kegiatan='$nama_kegiatan', logo='$nama_logo' WHERE id_panitia='$id'");
-    $logo_lama = $_POST['logo_lama'];
-    unlink("assets/images/".$logo_lama); ?>
-    <script>
-        alert('Data Giat Berhasil Diedit');
-        window.location.href = "?page=panitia";
+    if (isset($_POST['edit'])) {
+        csrf_verify();
 
-    </script>
-    <?php
-    } else {
-    if ($sumber == "") {
-    $koneksi->query("UPDATE tb_panitia SET nama_kegiatan='$nama_kegiatan', ketua_panitia='$ketua', ketua_juri='$juri', ka_kwarran='$kwarran' WHERE id_panitia='$id'"); ?>
-    <script>
-        alert('Data Giat Berhasil Diedit');
-        window.location.href = "?page=panitia";
+        $ketua = trim($_POST['ketua'] ?? '');
+        $juri = trim($_POST['juri'] ?? '');
+        $kwarran = trim($_POST['kwarran'] ?? '');
+        $nama_kegiatan = trim($_POST['nama_kegiatan'] ?? '');
 
-    </script>
-    <?php
-    } else {
-    ?>
-    <script type="text/javascript">
-        alert("Gagal Mengganti Logo");
+        $cek = $koneksi->query("SHOW COLUMNS FROM tb_panitia LIKE 'nama_kegiatan'");
+        if ($cek && $cek->num_rows == 0) {
+            $koneksi->query("ALTER TABLE tb_panitia ADD nama_kegiatan VARCHAR(255) NOT NULL DEFAULT ''");
+        }
 
-    </script>
-    <?php
-    }
-    }
+        $nama_logo = $logo_lama;
+        $upload_error = false;
+
+        if (!empty($_FILES['logo']['name'])) {
+            $uploaded = safe_upload($_FILES['logo'], __DIR__ . '/../../../assets/images/', 'logo');
+            if ($uploaded) {
+                $nama_logo = $uploaded;
+            } else {
+                $upload_error = true;
+            }
+        }
+
+        if (!$upload_error) {
+            $stmt = db_exec(
+                $koneksi,
+                "UPDATE tb_panitia SET nama_kegiatan=?, ketua_panitia=?, ketua_juri=?, ka_kwarran=?, logo=? WHERE id_panitia=?",
+                [$nama_kegiatan, $ketua, $juri, $kwarran, $nama_logo, $id]
+            );
+
+            if ($stmt) {
+                if ($nama_logo !== $logo_lama && $logo_lama !== '') {
+                    $old_file = __DIR__ . '/../../../assets/images/' . $logo_lama;
+                    if (is_file($old_file)) {
+                        @unlink($old_file);
+                    }
+                }
+                ?>
+                <script>
+                    alert('Data Giat Berhasil Diedit');
+                    window.location.href = "?page=panitia";
+                </script>
+                <?php
+            } else {
+                ?>
+                <script type="text/javascript">
+                    alert("Gagal Menyimpan Data");
+                </script>
+                <?php
+            }
+        } else {
+            ?>
+            <script type="text/javascript">
+                alert("Gagal Mengganti Logo. Gunakan file gambar JPG/PNG/GIF/WEBP.");
+            </script>
+            <?php
+        }
     }
     ?>
