@@ -87,7 +87,11 @@ if (isset($_POST['bulk_delete_taman'])) {
                         <table class="table table-bordered table-striped table-hover dataTable js-basic-example dataTable">
                             <thead>
                                 <tr>
-                                    <th style="width: 5px; text-align:center;"><input type="checkbox" id="checkAllTaman" title="Pilih semua"></th>
+                                    <th style="width: 40px; text-align:center;">
+                                        <input type="checkbox" id="checkAllTaman" class="filled-in chk-col-green">
+                                        <label for="checkAllTaman" style="margin:0; padding-left:20px; height:20px; line-height:20px;" title="Pilih semua"></label>
+                                        <span class="sr-only">Pilih</span>
+                                    </th>
                                     <th style="width: 5px;">No.</th>
                                     <th style="text-align: center;">Nama Taman</th>
                                     <th style="text-align: center;">Lokasi</th>
@@ -101,7 +105,10 @@ if (isset($_POST['bulk_delete_taman'])) {
                                     foreach ($tamans as $data) {
                                     ?>
                                 <tr>
-                                    <td align="center"><input type="checkbox" class="taman-check" value="<?= (int)$data['id_taman']; ?>"></td>
+                                    <td align="center">
+                                        <input type="checkbox" id="taman_check_<?= (int)$data['id_taman']; ?>" class="filled-in chk-col-green taman-check" value="<?= (int)$data['id_taman']; ?>">
+                                        <label for="taman_check_<?= (int)$data['id_taman']; ?>" style="margin:0; padding-left:20px; height:20px; line-height:20px;"></label>
+                                    </td>
                                     <td><?= $no++ . "."; ?></td>
                                     <td><?= e($data['nama_taman']); ?></td>
                                     <td><?= e($data['lokasi']); ?></td>
@@ -164,20 +171,27 @@ document.addEventListener('DOMContentLoaded', function() {
     var bulkButton = document.getElementById('btnBulkDeleteTaman');
     var form = document.getElementById('formBulkDeleteTaman');
     var idContainer = document.getElementById('bulkDeleteTamanIds');
+    var selectedIds = new Set();
 
     function getChecks() {
         return Array.prototype.slice.call(document.querySelectorAll('.taman-check'));
     }
 
+    function applyStoredSelection() {
+        getChecks().forEach(function(item) {
+            item.checked = selectedIds.has(String(item.value));
+        });
+    }
+
     function syncSelection() {
         var checks = getChecks();
-        var selected = checks.filter(function(item) { return item.checked; });
+        var visibleSelected = checks.filter(function(item) { return item.checked; });
         if (bulkButton) {
-            bulkButton.disabled = selected.length === 0;
+            bulkButton.disabled = selectedIds.size === 0;
         }
         if (checkAll) {
-            checkAll.checked = checks.length > 0 && selected.length === checks.length;
-            checkAll.indeterminate = selected.length > 0 && selected.length < checks.length;
+            checkAll.checked = checks.length > 0 && visibleSelected.length === checks.length;
+            checkAll.indeterminate = visibleSelected.length > 0 && visibleSelected.length < checks.length;
         }
     }
 
@@ -185,6 +199,11 @@ document.addEventListener('DOMContentLoaded', function() {
         checkAll.addEventListener('change', function() {
             getChecks().forEach(function(item) {
                 item.checked = checkAll.checked;
+                if (checkAll.checked) {
+                    selectedIds.add(String(item.value));
+                } else {
+                    selectedIds.delete(String(item.value));
+                }
             });
             syncSelection();
         });
@@ -192,14 +211,19 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.addEventListener('change', function(event) {
         if (event.target && event.target.classList.contains('taman-check')) {
+            var value = String(event.target.value);
+            if (event.target.checked) {
+                selectedIds.add(value);
+            } else {
+                selectedIds.delete(value);
+            }
             syncSelection();
         }
     });
 
     if (bulkButton && form && idContainer) {
         bulkButton.addEventListener('click', function() {
-            var selected = getChecks().filter(function(item) { return item.checked; });
-            if (selected.length === 0) {
+            if (selectedIds.size === 0) {
                 if (window.Swal) {
                     Swal.fire({ icon: 'info', title: 'Belum Ada Data', text: 'Pilih minimal satu data taman.' });
                 } else {
@@ -210,11 +234,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
             function submitBulk() {
                 idContainer.innerHTML = '';
-                selected.forEach(function(item) {
+                Array.from(selectedIds).forEach(function(value) {
                     var input = document.createElement('input');
                     input.type = 'hidden';
                     input.name = 'ids[]';
-                    input.value = item.value;
+                    input.value = value;
                     idContainer.appendChild(input);
                 });
                 form.submit();
@@ -223,7 +247,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (window.Swal) {
                 Swal.fire({
                     title: 'Hapus Data Terpilih?',
-                    html: '<b>' + selected.length + '</b> data taman akan dihapus. Kolom rekap terkait juga akan dihapus dan nilai akhir dihitung ulang.',
+                    html: '<b>' + selectedIds.size + '</b> data taman akan dihapus. Kolom rekap terkait juga akan dihapus dan nilai akhir dihitung ulang.',
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonColor: '#d33',
@@ -235,12 +259,20 @@ document.addEventListener('DOMContentLoaded', function() {
                         submitBulk();
                     }
                 });
-            } else if (window.confirm('Hapus ' + selected.length + ' data taman terpilih?')) {
+            } else if (window.confirm('Hapus ' + selectedIds.size + ' data taman terpilih?')) {
                 submitBulk();
             }
         });
     }
 
+    if (window.jQuery && jQuery.fn && jQuery.fn.DataTable) {
+        jQuery(document).on('draw.dt', function() {
+            applyStoredSelection();
+            syncSelection();
+        });
+    }
+
+    applyStoredSelection();
     syncSelection();
 });
 </script>

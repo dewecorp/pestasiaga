@@ -51,6 +51,7 @@ $col_names = [
     'tanda_pengenal' => 'Tanda Pengenal',
     'rangking' => 'Rangking 1',
     'kim' => 'KIM',
+    'scout_skill' => 'Scout Skill',
     'lbb' => 'LBB',
     'kereta_bola' => 'Kereta Bola',
     'seni_budaya' => 'Seni Budaya',
@@ -241,7 +242,10 @@ while ($r = $sql->fetch_assoc()) $rows[] = $r;
 
         <!-- Rincian Nilai Per Taman (Grid 2 Kolom) -->
         <div class="mob-chips-grid">
-            <?php foreach ($col_names as $col => $lbl): ?>
+            <?php foreach ($data_taman as $t):
+                $col = map_col_public_pi($t['nama_taman']);
+                $lbl = $t['nama_taman'];
+            ?>
             <?php if (isset($data[$col]) && $data[$col] !== ''): ?>
             <div class="mob-chip">
                 <div class="chip-name"><?= e($lbl) ?></div>
@@ -285,7 +289,10 @@ while ($r = $sql->fetch_assoc()) $rows[] = $r;
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($col_names as $col => $lbl): ?>
+                            <?php foreach ($data_taman as $t):
+                                $col = map_col_public_pi($t['nama_taman']);
+                                $lbl = $t['nama_taman'];
+                            ?>
                             <tr>
                                 <td><?= e($lbl) ?></td>
                                 <td style="text-align: center;"><?= e($data[$col] ?? '-') ?></td>
