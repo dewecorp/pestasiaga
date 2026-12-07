@@ -1,3 +1,65 @@
+<?php
+require_once __DIR__ . '/taman_rekap_helper.php';
+
+if (isset($_POST['bulk_delete_taman'])) {
+    csrf_verify();
+    $ids = [];
+    foreach ((array) ($_POST['ids'] ?? []) as $rawId) {
+        $id = (int) $rawId;
+        if ($id > 0) {
+            $ids[$id] = $id;
+        }
+    }
+    $ids = array_values($ids);
+    $bulkSuccess = false;
+    $bulkMessage = 'Pilih minimal satu data taman.';
+
+    if (!empty($ids)) {
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $rows = db_all($koneksi, "SELECT id_taman, nama_taman FROM tb_taman WHERE id_taman IN ($placeholders)", $ids);
+
+        if (!empty($rows)) {
+            $names = [];
+            foreach ($rows as $row) {
+                $names[] = $row['nama_taman'];
+            }
+
+            $koneksi->begin_transaction();
+            try {
+                if (!db_exec($koneksi, "DELETE FROM tb_taman WHERE id_taman IN ($placeholders)", $ids)) {
+                    throw new RuntimeException('Gagal menghapus data taman.');
+                }
+                taman_rekap_cleanup_deleted($koneksi, $names);
+                $koneksi->commit();
+                $bulkSuccess = true;
+                $bulkMessage = count($rows) . ' data taman berhasil dihapus.';
+            } catch (Throwable $e) {
+                $koneksi->rollback();
+                $bulkMessage = 'Gagal menghapus data taman.';
+            }
+        } else {
+            $bulkMessage = 'Data taman tidak ditemukan.';
+        }
+    }
+    ?>
+    <script>
+        Swal.fire({
+            position: 'top-center',
+            icon: <?= json_encode($bulkSuccess ? 'success' : 'error') ?>,
+            title: <?= json_encode($bulkSuccess ? 'Sukses' : 'Gagal') ?>,
+            text: <?= json_encode($bulkMessage) ?>,
+            showConfirmButton: true,
+            timer: <?= $bulkSuccess ? 2000 : 0 ?>
+        });
+        <?php if ($bulkSuccess): ?>
+        window.setTimeout(function() {
+            window.location.href = '?page=taman';
+        }, 1500);
+        <?php endif; ?>
+    </script>
+    <?php
+}
+?>
     <div class="body">
         <ol class="breadcrumb breadcrumb-bg-green">
             <li><a href="index.php"><i class="material-icons">dashboard</i> Dashboard</a></li>
@@ -17,12 +79,15 @@
                         <a href="../laporan/taman_excel.php" target="_blank" class="btn btn-success btn-sm waves-effect"><i class="fa fa-download"></i> Export to Excel</a>
                         <a href="../laporan/taman_pdf.php" target="_blank" class="btn btn-danger btn-sm waves-effect"><i class="fa fa-print"></i> Export to PDF</a>
                         <button type="button" class="btn btn-info btn-sm waves-effect" data-toggle="modal" data-target="#modal_tambah"><i class="fa fa-plus"></i> Tambah</button>
+                        <button type="button" class="btn btn-danger btn-sm waves-effect" id="btnBulkDeleteTaman" disabled><i class="material-icons">delete_sweep</i> Hapus Terpilih</button>
+                        <button type="button" class="btn btn-danger btn-sm waves-effect" data-toggle="modal" data-target="#modal_reset_taman"><i class="material-icons">delete_forever</i> Reset Data</button>
                     </div>
                     <br><br>
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped table-hover dataTable js-basic-example dataTable">
                             <thead>
                                 <tr>
+                                    <th style="width: 5px; text-align:center;"><input type="checkbox" id="checkAllTaman" title="Pilih semua"></th>
                                     <th style="width: 5px;">No.</th>
                                     <th style="text-align: center;">Nama Taman</th>
                                     <th style="text-align: center;">Lokasi</th>
@@ -36,6 +101,7 @@
                                     foreach ($tamans as $data) {
                                     ?>
                                 <tr>
+                                    <td align="center"><input type="checkbox" class="taman-check" value="<?= (int)$data['id_taman']; ?>"></td>
                                     <td><?= $no++ . "."; ?></td>
                                     <td><?= e($data['nama_taman']); ?></td>
                                     <td><?= e($data['lokasi']); ?></td>
@@ -55,9 +121,16 @@
         </div>
     </div>
 
+    <form id="formBulkDeleteTaman" method="post" style="display:none;">
+        <?= csrf_field() ?>
+        <input type="hidden" name="bulk_delete_taman" value="1">
+        <div id="bulkDeleteTamanIds"></div>
+    </form>
+
     <?php
     include "modal_tambah.php";
     include "modal_edit.php";
+    include "modal_reset.php";
     ?>
 
     <script>
@@ -83,5 +156,91 @@
             });
         });
     });
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var checkAll = document.getElementById('checkAllTaman');
+    var bulkButton = document.getElementById('btnBulkDeleteTaman');
+    var form = document.getElementById('formBulkDeleteTaman');
+    var idContainer = document.getElementById('bulkDeleteTamanIds');
+
+    function getChecks() {
+        return Array.prototype.slice.call(document.querySelectorAll('.taman-check'));
+    }
+
+    function syncSelection() {
+        var checks = getChecks();
+        var selected = checks.filter(function(item) { return item.checked; });
+        if (bulkButton) {
+            bulkButton.disabled = selected.length === 0;
+        }
+        if (checkAll) {
+            checkAll.checked = checks.length > 0 && selected.length === checks.length;
+            checkAll.indeterminate = selected.length > 0 && selected.length < checks.length;
+        }
+    }
+
+    if (checkAll) {
+        checkAll.addEventListener('change', function() {
+            getChecks().forEach(function(item) {
+                item.checked = checkAll.checked;
+            });
+            syncSelection();
+        });
+    }
+
+    document.addEventListener('change', function(event) {
+        if (event.target && event.target.classList.contains('taman-check')) {
+            syncSelection();
+        }
+    });
+
+    if (bulkButton && form && idContainer) {
+        bulkButton.addEventListener('click', function() {
+            var selected = getChecks().filter(function(item) { return item.checked; });
+            if (selected.length === 0) {
+                if (window.Swal) {
+                    Swal.fire({ icon: 'info', title: 'Belum Ada Data', text: 'Pilih minimal satu data taman.' });
+                } else {
+                    alert('Pilih minimal satu data taman.');
+                }
+                return;
+            }
+
+            function submitBulk() {
+                idContainer.innerHTML = '';
+                selected.forEach(function(item) {
+                    var input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'ids[]';
+                    input.value = item.value;
+                    idContainer.appendChild(input);
+                });
+                form.submit();
+            }
+
+            if (window.Swal) {
+                Swal.fire({
+                    title: 'Hapus Data Terpilih?',
+                    html: '<b>' + selected.length + '</b> data taman akan dihapus. Kolom rekap terkait juga akan dihapus dan nilai akhir dihitung ulang.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#3085d6',
+                    confirmButtonText: 'Ya, hapus',
+                    cancelButtonText: 'Batal'
+                }).then(function(result) {
+                    if (result && (result.isConfirmed || result.value)) {
+                        submitBulk();
+                    }
+                });
+            } else if (window.confirm('Hapus ' + selected.length + ' data taman terpilih?')) {
+                submitBulk();
+            }
+        });
+    }
+
+    syncSelection();
 });
 </script>
