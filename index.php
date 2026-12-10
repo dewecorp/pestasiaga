@@ -146,6 +146,43 @@ $current_title = $page_titles[$page] ?? ($data_panitia['nama_kegiatan'] ?? 'Pest
             display: flex;
             align-items: center;
             justify-content: center;
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+            background-color: #5D4037;
+        }
+        /* Latar hero: versi blur sebagai isian, gambar utuh di tengah (tidak terpotong) */
+        .hero[style*="--hero-img"]::before,
+        .hero[style*="--hero-img"]::after {
+            content: "";
+            position: absolute;
+            pointer-events: none;
+        }
+        .hero[style*="--hero-img"]::before {
+            inset: -30px;
+            background-image: var(--hero-img);
+            background-size: cover;
+            background-position: center;
+            filter: blur(22px) brightness(0.5);
+            z-index: -2;
+        }
+        .hero[style*="--hero-img"]::after {
+            inset: 0;
+            background-image: linear-gradient(rgba(0,0,0,0.42), rgba(0,0,0,0.42)), var(--hero-img);
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: -1;
+        }
+        /* Tablet & desktop: tampilkan gambar utuh (contain) agar tidak terpotong */
+        @media (min-width: 768px) {
+            .hero[style*="--hero-img"]::after {
+                background-size: contain;
+            }
+        }
+        .hero > .container {
+            position: relative;
+            z-index: 1;
         }
         .hero .container {
             width: 100%;
