@@ -5,7 +5,7 @@ $status_home = $data_panitia['status_home'] ?? 'Buka';
 if ($status_home == 'Tutup') {
     // Show closing message
     ?>
-    <div class="jumbotron hero bg-light-brown" style="<?= !empty($data_panitia['hero_image']) ? "--hero-img: url('assets/images/" . e(safe_basename($data_panitia['hero_image'])) . "'); color: white;" : "" ?>">
+    <div class="jumbotron hero bg-light-brown" style="<?= !empty($data_panitia['hero_image']) ? "background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('assets/images/" . e(safe_basename($data_panitia['hero_image'])) . "'); background-size: cover; background-position: center; background-repeat: no-repeat; color: white;" : "" ?>">
         <div class="container">
             <h1>KEGIATAN SELESAI</h1>
             <h2><?= e($data_panitia['nama_kegiatan']) ?> <?= date('Y') ?></h2>
@@ -296,7 +296,7 @@ if ($status_home == 'Tutup') {
             }
         }
     </style>
-    <div class="jumbotron hero bg-light-brown" style="<?= !empty($data_panitia['hero_image']) ? "--hero-img: url('assets/images/" . e(safe_basename($data_panitia['hero_image'])) . "'); color: white;" : "" ?>">
+    <div class="jumbotron hero bg-light-brown" style="<?= !empty($data_panitia['hero_image']) ? "background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('assets/images/" . e(safe_basename($data_panitia['hero_image'])) . "'); background-size: cover; background-position: center; background-repeat: no-repeat; color: white;" : "" ?>">
         <div class="container">
             <h1 style="font-size: 60px; font-weight: bold;">Selamat Datang</h1>
             <h2><?= e($data_panitia['nama_kegiatan']) ?> <?= date('Y') ?></h2>
